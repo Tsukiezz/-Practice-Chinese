@@ -1,191 +1,197 @@
-# HanziGo · Chinese Learning
+<p align="center">
+  <img src="assets/images/logo.png" alt="Logo HanziGo" width="112" />
+</p>
 
-Android: [Cài miễn phí từ Chrome](https://hanzigo-chinese-learning.vercel.app/install-android.html) · [Hướng dẫn và phạm vi PWA](docs/ANDROID.md). Trong ứng dụng: **Cá nhân → Cài HanziGo trên Android**.
+# HanziGo · Hán Ngữ Xanh
 
-Bản online: **https://hanzigo-chinese-learning.vercel.app** · [Bàn giao Vercel và database Turso](docs/VERCEL_HANDOFF.md). Học viên đăng nhập tại trang chính, Admin đăng nhập tại `/admin`; nhánh triển khai production là `main`.
+**Ứng dụng học tiếng Trung cho người Việt, kết hợp lộ trình HSK, luyện tập có phản hồi và hệ thống quản trị nội dung.**
 
-Kho từ đã bổ sung đủ 5.000 mục HSK 2.0 (4.993 cách viết), nghĩa tiếng Việt và 22 chủ đề. Trong **Từ vựng**, chọn **HSK 1–6 · Chọn chủ đề** để lọc cấp/chủ đề; danh sách chia trang 40 từ. Máy mới chạy thêm `python vocabulary_catalog.py` từ `backend/` sau bước seed. Xem [nguồn dữ liệu, phạm vi và cách nhập](docs/HSK_VOCABULARY.md).
+*A Chinese-learning application with Flutter Web, a FastAPI backend, Gemini-assisted practice, and a responsive admin portal.*
 
-Cập nhật nhánh `test` 17/09: đã tích hợp phần từ vựng của Vy trên `main` và các chức năng viết tay/ngữ pháp/bài thi viết của Trung. Trong **Từ vựng**, gõ để tìm, bấm loa để nghe và biểu tượng lưu để thêm vào **Sổ tay từ vựng**. Sổ tay lưu riêng theo tài khoản trên backend. Xem [biên bản tích hợp](docs/INTEGRATION_TEST.md) để biết dữ liệu seed, API và phạm vi kiểm chứng.
+[![Integration tests](https://github.com/Tsukiezz/-Practice-Chinese/actions/workflows/admin-tests.yml/badge.svg?branch=main)](https://github.com/Tsukiezz/-Practice-Chinese/actions/workflows/admin-tests.yml)
 
-Ứng dụng học tiếng Trung cho người Việt. Nhánh `test` tích hợp **Admin của Nguyên** (UC-08, chức năng 28 và 31–35), ứng dụng học viên/backend của **Kiệt** và **giao diện đăng nhập/đăng ký của Tuyến**. Xem [biên bản tích hợp](docs/INTEGRATION_TEST.md).
+**[Trải nghiệm website](https://hanzigo-chinese-learning.vercel.app)** · **[Cổng quản trị](https://hanzigo-chinese-learning.vercel.app/admin)** · **[Lịch sử phát triển](https://github.com/Tsukiezz/-Practice-Chinese/commits/main/)**
 
-Xem [các sửa đổi về tính trung thực của điểm và kiểm định giáo viên](docs/ASSESSMENT_VALIDATION.md).
+## Xem nhanh dự án
 
-## Tốc độ AI
+HanziGo giúp người học tra từ, luyện chữ Hán, học theo bài và theo dõi kết quả trong cùng một ứng dụng. Quản trị viên quản lý nội dung, tài khoản và phúc khảo trên cổng riêng; dữ liệu học tập được lưu qua backend và database.
 
-Ứng dụng giữ nguyên model và khóa Gemini đang cấu hình. Backend dùng connection pool chung, còn dịch văn bản dùng mức thinking nhanh tương thích với model và ngân sách đầu ra theo độ dài. Các luồng chấm bài giữ nguyên cấu hình suy luận.
+| Nội dung | Thông tin |
+|---|---|
+| Loại dự án | Dự án học tập theo nhóm, có bản triển khai trực tuyến |
+| Vai trò của Nguyên | Phát triển cổng Admin và API liên quan; tích hợp, kiểm thử và hoàn thiện hệ thống |
+| Frontend học viên | Flutter / Dart, triển khai Web và PWA |
+| Frontend quản trị | HTML, CSS, JavaScript; giao diện responsive |
+| Backend | Python 3.13, FastAPI, REST API |
+| Dữ liệu | SQLite khi phát triển; Turso / libSQL trên bản online |
+| Tích hợp | Google Gemini, Brevo email OTP, SePay |
+| Triển khai và kiểm thử | Vercel, GitHub Actions, unittest, Playwright, Flutter test |
 
-Bản dịch hợp lệ được lưu trong RAM của từng instance tối đa 10 phút, giới hạn 128 kết quả ngắn. Cache tách theo tài khoản hoặc cookie phiên khách, hết hiệu lực khi thay đổi model/cấu hình/khóa, và không vượt qua kiểm tra đăng nhập hay giới hạn dùng thử. Những yêu cầu giống nhau đang chạy được gộp để tránh gọi Gemini trùng. Cache không tồn tại sau cold start và không chia sẻ giữa các instance; browser/CDN không được lưu bản dịch riêng tư.
+### Đóng góp của tôi — Nguyên / [Tsukiezz](https://github.com/Tsukiezz)
 
-API dịch giữ nguyên JSON, bổ sung `Server-Timing`, `X-HanziGo-AI-Cache` và `X-HanziGo-AI-Attempts` để đo thời gian cấu hình, Gemini, tổng thời gian và số lần gọi. Log chỉ ghi thời gian/trạng thái, không ghi nội dung học viên hoặc khóa API.
+Đây là sản phẩm của nhóm. Phần tôi phụ trách tập trung vào **quản trị và tích hợp backend**:
 
-Đo bằng ba câu mẫu, mỗi câu lặp lại để quan sát cache (có gọi API thật, không dùng dữ liệu cá nhân):
+- **Dashboard và tài khoản:** thống kê từ dữ liệu thật, tìm kiếm/lọc người dùng, khóa/mở khóa, đổi quyền và thu hồi phiên khi cần.
+- **Quản lý nội dung:** CRUD từ vựng, dữ liệu nét viết và đề thi; kiểm tra đầu vào, ngăn xóa dữ liệu đang được tham chiếu, xử lý xung đột khi hai người cùng sửa.
+- **Cấu hình AI và phúc khảo:** cấu hình model/prompt ở server; duyệt yêu cầu phúc khảo, lưu điểm gốc, điểm điều chỉnh, lý do và lịch sử thao tác.
+- **Hoàn thiện hệ thống:** tích hợp các module học viên với API, củng cố xác thực/OTP, tối ưu đường gọi AI và bổ sung kiểm thử tự động, triển khai GitHub/Vercel.
+
+Phân công tích hợp của nhóm: **Kiệt** — nền ứng dụng học viên/backend; **Tuyến** — giao diện đăng nhập/đăng ký; **Vy** — từ vựng; **Trung** — viết tay, ngữ pháp và bài thi viết; **Nguyên** — Admin và tích hợp. Các module được hoàn thiện chung qua các lần tích hợp. Xem [bảng đối chiếu chức năng Admin](docs/NGUYEN_ACCEPTANCE.md), có các ghi nhận theo từng thời điểm.
+
+## Chức năng chính
+
+| Nhóm chức năng | Người dùng có thể làm gì? |
+|---|---|
+| Tài khoản | Đăng ký và khôi phục mật khẩu bằng email OTP; đăng nhập, quản lý hồ sơ và phiên |
+| Từ vựng HSK | Tra chữ Hán, pinyin, nghĩa Việt; lọc HSK 1–6 và chủ đề; lưu sổ tay, ôn flashcard |
+| Bài học và luyện tập | Học theo bài, luyện nghe/đọc/viết, xem lịch sử và tiến độ cá nhân |
+| Chữ Hán | Vẽ trên canvas để tra chữ hoặc luyện nét theo dữ liệu mẫu; xem gợi ý thứ tự nét |
+| Trợ lý AI | Dịch, phân tích ngữ pháp, hỗ trợ bài viết và hội thoại học tập qua Gemini |
+| Bài thi và kết quả | Làm bài, xem phản hồi và lịch sử; gửi yêu cầu phúc khảo để Admin xử lý |
+| Quản trị | Quản lý tài khoản, kho từ, đề, cấu hình AI, kết quả, phúc khảo và nhật ký thao tác |
+| Premium | Quyền lợi theo gói, voucher và luồng thanh toán SePay |
+
+Kho nguồn HSK 2.0 có **5.000 mục nghĩa, tương ứng 4.993 cách viết**, được tổ chức theo **22 chủ đề**. Số thẻ trong database có thể khác do nội dung bổ sung. Xem [nguồn dữ liệu và phạm vi biên soạn](docs/HSK_VOCABULARY.md).
+
+### Gợi ý trải nghiệm trong 3–5 phút
+
+1. Mở [website](https://hanzigo-chinese-learning.vercel.app), thử tra **你好** và xem chữ Hán, pinyin, nghĩa.
+2. Tạo tài khoản bằng email nhận được OTP; đăng nhập để lưu từ vào sổ tay và xem tiến độ riêng.
+3. Mở luyện chữ hoặc bài học để xem cách ứng dụng nhận dữ liệu và trả phản hồi.
+4. Xem mã nguồn [giao diện Admin](admin/) và [API](backend/main.py) để đối chiếu phần quản trị. Cổng Admin yêu cầu tài khoản được cấp quyền; repository không cung cấp tài khoản quản trị dùng chung.
+
+Gemini, email và thanh toán cần cấu hình nhà cung cấp hợp lệ; thời gian phản hồi và khả năng sử dụng phụ thuộc hạn mức dịch vụ. Có thể cài website lên màn hình chính theo [hướng dẫn PWA](docs/ANDROID.md).
+
+## Kiến trúc và quyết định kỹ thuật
+
+![Kiến trúc HanziGo: Flutter Web và cổng Admin kết nối FastAPI, Turso, Gemini, Brevo và SePay](docs/images/architecture.png)
+
+- **Cùng domain:** Flutter Web và cổng Admin gọi FastAPI trên cùng origin; ứng dụng dùng một backend và dữ liệu thống nhất.
+- **Database bền vững:** bản online dùng Turso / libSQL; môi trường phát triển có thể dùng SQLite. Dữ liệu không phụ thuộc filesystem tạm của hàm Vercel.
+- **Phân quyền tại server:** API Admin xác minh phiên và vai trò cho từng yêu cầu.
+- **Giữ tính nhất quán:** thay đổi điểm/phúc khảo đi cùng lịch sử và audit trong transaction; trường `version` phát hiện thao tác lưu từ dữ liệu cũ và trả `409`.
+- **AI qua backend:** khóa API chỉ nằm ở server. Kết nối HTTP được tái sử dụng; bản dịch có cache ngắn hạn theo tài khoản/phiên khách và gộp yêu cầu trùng đang chạy. Cache RAM thuộc từng instance, giới hạn dung lượng và mất khi cold start.
+
+### Bảo vệ tài khoản và kết quả học
+
+- Mật khẩu được băm PBKDF2-SHA256 với salt riêng; database lưu hash của token phiên.
+- OTP hết hạn sau 10 phút, dùng một lần, lưu HMAC-SHA256 gắn email/mục đích; giới hạn gửi lại và nhập sai được lưu trong database chung. Đặt lại mật khẩu sẽ thu hồi các phiên.
+- Đáp án và rubric của bài thi chưa nộp được giữ trên server. Điểm nhận dạng chữ, điểm luyện nét và đánh giá phát âm được phân biệt theo nguồn; kết quả chưa đánh giá được không được biến thành điểm đạt.
+
+Chi tiết: [email và bảo mật OTP](docs/EMAIL_OTP_SETUP.md), [phạm vi đánh giá học tập](docs/ASSESSMENT_VALIDATION.md).
+
+## Chạy trên máy cá nhân
+
+Yêu cầu: **Git, Python 3.13 và Flutter 3.47.2** (phiên bản Flutter dùng trong CI). Lệnh dưới đây dành cho **PowerShell**, chạy từ một bản clone mới.
+
+### 1. Lấy source và cài thư viện
 
 ```powershell
-python scripts/benchmark_ai_speed.py --output outputs/ai-speed-report.json
-```
+git clone https://github.com/Tsukiezz/-Practice-Chinese.git HanziGo
+cd HanziGo
 
-So sánh lần gọi đầu và lần cache hit riêng; độ trễ phụ thuộc mạng, tải Google, thử lại và cold start. Các câu mẫu chỉ là kiểm tra nhanh bản dịch, không thay thế kiểm định sư phạm.
-
-## Chạy một website cho Admin và học viên
-
-Build Flutter (`flutter pub get`, `flutter build web --no-wasm-dry-run`) rồi chạy từ `backend/`:
-
-```powershell
-python -m pip install -r requirements.txt
-python seed.py
-python listening_demo.py --publish
-$env:WEB_APP_DIR = (Resolve-Path ../build/web).Path
-python -m uvicorn main:app --host 127.0.0.1 --port 8010
-```
-
-Mở **http://127.0.0.1:8010/** cho cả hai loại tài khoản. Admin đăng nhập tại `/admin`, học viên đăng nhập trong ứng dụng Flutter. Mỗi vai trò có cổng đăng nhập riêng trên cùng domain. API kiểm tra vai trò trên máy chủ. Không cần chạy web-server Flutter trên cổng riêng.
-
-Chọn **Đăng ký mới** để tạo tài khoản học viên bằng họ tên, email, mật khẩu và xác nhận mật khẩu. Tạo thành công sẽ đăng nhập ngay vào ứng dụng; email trùng sẽ báo lỗi. **Ghi nhớ đăng nhập** lưu phiên trên thiết bị đến khi hết hạn/đăng xuất; bỏ chọn sẽ chỉ giữ phiên trong bộ nhớ khi ứng dụng đang mở. Mật khẩu không lưu trong trình duyệt. Giao diện dùng email; đăng nhập số điện thoại, Google/Apple/WeChat và khôi phục mật khẩu chưa được cấu hình, nên không hiển thị nút chưa hoạt động.
-
-Trên Windows nên đặt SDK và thư mục build ở đường dẫn không dấu/không khoảng trắng. Nếu build ở thư mục khác, đặt `WEB_APP_DIR` tới đúng `build/web` đó. Khi build cùng website, không truyền `HANZIGO_API_URL` để Flutter tự lấy `/api` trên cùng địa chỉ. Mỗi người dùng cần tài khoản riêng; tạo Admin bằng `create_admin.py`, học viên bằng `register_student.py`.
-
-Ba bài Nghe HSK 1 mẫu (Chào hỏi, Thời gian, Mua sắm) có MP3 đi kèm, transcript và đáp án khớp văn bản đọc. `listening_demo.py --publish` chỉ phát hành bài mẫu mới, không ghi đè hoặc tự phát hành lại đề đã chỉnh sửa/ẩn. Đây là dữ liệu mẫu bổ sung, không phải lịch sử/điểm cá nhân của Kiệt. Các đề Nghe cũ ở trạng thái nháp vẫn cần Admin kiểm tra trước khi phát hành. Nghe audio không cần khóa AI; chấm bài bằng Gemini cần khóa/model hợp lệ như phần cấu hình bên dưới.
-
-## Thư mục
-
-- `lib/`, `android/`, `ios/`, `web/`: ứng dụng học viên Flutter hiện có.
-- `admin/`: trang quản trị responsive HTML/CSS/JavaScript tại `/admin`.
-- `backend/`: FastAPI, SQLite, phân quyền và kiểm thử tích hợp.
-- `docs/ADMIN_HANDOFF.md`: API, dữ liệu, cách kết nối và tình trạng tích hợp.
-
-## Chạy Admin trên Windows
-
-Cần Python 3.11 trở lên. Từ thư mục gốc repository:
-
-```powershell
-cd backend
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe seed.py
-.venv\Scripts\python.exe create_admin.py
-.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8010
-```
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements-dev.txt
+Copy-Item backend/.env.example backend/.env
 
-Mở **http://127.0.0.1:8010/admin** và đăng nhập bằng tài khoản vừa tạo. API tương tác: **http://127.0.0.1:8010/docs**.
-
-Trên điện thoại, nhấn nút **☰** để mở menu gồm nhóm Học tập/Hệ thống. Menu tự đóng khi chọn trang; có thể đóng bằng nút ☰, chạm bên ngoài hoặc Escape trên bàn phím. Tổng quan chỉ hiển thị 4 chỉ số chính; mở **Thống kê chi tiết** để xem thêm. Danh sách dùng thẻ có nhãn và biểu mẫu một cột. Trên máy tính, bấm **Xem giao diện điện thoại** để kiểm thử cùng bố cục và menu ☰ trong khung 440px; bấm **Trở về giao diện máy tính** để mở lại bố cục rộng.
-
-Để kiểm tra trên điện thoại thật cùng Wi-Fi với máy tính, chạy backend từ `backend/` bằng:
-
-```powershell
-.venv\Scripts\python.exe -m uvicorn main:app --host 0.0.0.0 --port 8010
-```
-
-Mở `http://<IPv4-cua-may-tinh>:8010/admin` trên điện thoại (xem IPv4 bằng `ipconfig`). Trên máy tính vẫn mở `http://127.0.0.1:8010/admin`. Dừng tiến trình cũ trên cổng 8010 trước khi đổi lệnh chạy. Nếu không kết nối được từ điện thoại, kiểm tra cùng mạng và quyền kết nối mạng riêng của Python trong Windows Firewall. Đây là bản web responsive, chưa phải màn hình Admin native trong Flutter.
-
-`seed.py` thêm 33 từ (26 chữ đơn có nét mẫu) và 6 đề Đọc mẫu HSK 1–6; chạy lại không tạo trùng. Đề minh họa ở trạng thái nháp để Admin kiểm tra trước khi phát hành. Không tạo tài khoản/mật khẩu mặc định, điểm hay lịch sử AI giả. Có thể tạo câu Nghe/Viết trong trang ngân hàng đề; câu Nghe cần audio HTTPS thật.
-
-Database mặc định: `backend/hanzi_go.db`. Trang Admin và API chạy chung máy chủ, không cần Node.js để sử dụng.
-
-## Chức năng Admin
-
-- Người dùng: tìm/lọc, đổi vai trò, khóa/mở khóa, thu hồi phiên; bảo vệ Admin đang dùng và quản trị viên cuối cùng.
-- Kho từ: CRUD chữ Hán, Pinyin, nghĩa, ví dụ, audio, HSK; vẽ nét theo thứ tự; kiểm tra trùng và liên kết đề thi.
-- Ngân hàng đề: câu Nghe/Đọc/Viết, đáp án/rubric, audio/transcript, giải thích; nháp/phát hành/ẩn; bảo vệ đề đã có kết quả.
-- Cấu hình AI: model, prompt, temperature, giới hạn token và bật/tắt; khóa chỉ nằm trên máy chủ.
-- Duyệt điểm: xem bài, sửa điểm 0–100 kèm lý do, giữ điểm gốc và lịch sử; kết quả/dashboard học viên lấy ngay điểm mới.
-- Báo cáo và nhật ký: số liệu từ SQLite, người thực hiện, thời gian, dữ liệu trước/sau. Kiểm tra phiên bản tránh ghi đè thay đổi của người khác.
-
-## Môi trường và Gemini
-
-Sao chép `backend/.env.example` thành `backend/.env`. Backend tự nạp file này khi
-khởi động; không commit `.env` hoặc đưa API key vào Flutter:
-
-```powershell
-GEMINI_API_KEY=your-key
-GEMINI_MODEL=gemini-3.5-flash
-```
-
-Trong trang Admin, mở **Cấu hình AI**, kiểm tra model rồi bật AI. Backend gọi
-Gemini, bắt buộc JSON theo schema, tự thử lại lỗi mạng/429/5xx hoặc JSON bị cắt,
-chuẩn hóa điểm/nhận xét và lưu trạng thái usage. Tra từ viết tay dùng Gemini OCR;
-chế độ Luyện nét so sánh tọa độ với nét chuẩn hoàn toàn offline và không cần API key.
-
-Có thể bật và kiểm tra kết nối từ thư mục `backend` bằng `python configure_gemini.py`, sau đó `python verify_gemini.py`. Hai lệnh không hiển thị API key; lệnh kiểm tra không lưu kết quả mẫu vào CSDL.
-
-Demo mặc định chạy localhost. Khi triển khai, đặt sau HTTPS, giới hạn đăng nhập ở reverse proxy, cấp quyền thư mục dữ liệu và sao lưu SQLite. Không commit `.env`, database hoặc khóa.
-
-## Kiểm thử
-
-Từ `backend/`:
-
-```powershell
-.venv\Scripts\python.exe -m unittest -v test_admin
-.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-$env:PLAYWRIGHT_CHANNEL = 'msedge'
-.venv\Scripts\python.exe smoke_browser.py
-```
-
-Nếu không có Edge: cài bằng `.venv\Scripts\python.exe -m playwright install chromium` và bỏ biến `PLAYWRIGHT_CHANNEL`.
-
-Kiểm thử dùng database tạm, tự dọn sau khi chạy. Test trình duyệt kiểm tra desktop 1440px, mobile 390px, vẽ nét, tạo đề, nộp bài, sửa điểm, khóa tài khoản, AI config, nhật ký và phiên đăng nhập. Ảnh lưu tại `test-results/`, không commit.
-
-## Chạy ứng dụng Flutter
-
-Giữ backend đang chạy ở terminal thứ nhất. Ở terminal thứ hai, từ thư mục gốc:
-
-```powershell
 flutter pub get
-flutter run -d chrome --web-port 8080 `
-  --dart-define=HANZIGO_API_URL=http://localhost:8010/api
-flutter analyze
+flutter build web --no-wasm-dry-run
+```
+
+### 2. Cấu hình dịch vụ trong `backend/.env`
+
+| Biến | Khi nào cần? |
+|---|---|
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Khi dùng dịch, nhận dạng và phản hồi AI |
+| `BREVO_API_KEY`, `SMTP_FROM` | Gửi OTP qua Brevo với người gửi đã xác minh; có thể dùng SMTP thay thế |
+| `OTP_HASH_SECRET` | Bí mật riêng, ít nhất 32 ký tự ngẫu nhiên; bắt buộc trên Vercel, nên đặt ổn định cả khi chạy local |
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Chỉ khi chủ động dùng database cloud; để trống khi chạy SQLite local |
+| `SEPAY_MERCHANT_ID`, `SEPAY_SECRET_KEY`, `SEPAY_PUBLIC_URL` | Chỉ khi cấu hình luồng thanh toán của riêng bạn |
+
+File mẫu mô tả thêm các tùy chọn. Giữ giá trị thật trong môi trường riêng; không đưa `.env` hoặc khóa vào Git. Chức năng gửi OTP/AI cần dịch vụ đã cấu hình để chạy đầy đủ.
+
+### 3. Tạo dữ liệu local và khởi động
+
+```powershell
+# Dùng database local cho các lệnh trong terminal này.
+$env:DATABASE_PATH = Join-Path (Get-Location) 'backend/hanzi_go.db'
+$env:TURSO_DATABASE_URL = ''
+$env:TURSO_AUTH_TOKEN = ''
+
+.\.venv\Scripts\python.exe backend/seed.py
+.\.venv\Scripts\python.exe backend/vocabulary_catalog.py
+.\.venv\Scripts\python.exe backend/listening_demo.py --publish
+
+$env:WEB_APP_DIR = (Resolve-Path build/web).Path
+.\.venv\Scripts\python.exe -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8010
+```
+
+Truy cập **http://127.0.0.1:8010** để dùng ứng dụng, **http://127.0.0.1:8010/admin** để mở Admin và **http://127.0.0.1:8010/docs** để xem Swagger API. Seed chỉ tạo nội dung mẫu; không tạo sẵn người dùng hay điểm học tập. Các đề đọc mẫu ở trạng thái nháp cần được Admin xuất bản.
+
+Muốn tạo Admin cho database local, dừng server hoặc mở terminal có cùng cấu hình database rồi chạy:
+
+```powershell
+.\.venv\Scripts\python.exe backend/create_admin.py
+```
+
+Công cụ hỏi tên, email và mật khẩu, không ghi đè tài khoản đã tồn tại. Dùng tài khoản này tại `/admin`.
+
+## Kiểm thử và bằng chứng
+
+[GitHub Actions](https://github.com/Tsukiezz/-Practice-Chinese/actions/workflows/admin-tests.yml) chạy backend trên **SQLite / libSQL**, kiểm tra Admin bằng trình duyệt và kiểm tra luồng web tích hợp. Job Flutter chạy phân tích mã, unit/widget tests và build web.
+
+Lần đối chiếu local ngày **02/12/2026**: **253/253 backend tests đạt trên SQLite và 253/253 trên libSQL**. Đây là kiểm thử chức năng phần mềm, không phải công bố độ chính xác sư phạm của AI. Badge phía trên dẫn tới kết quả CI của nhánh `main`.
+
+```powershell
+# Runner dùng database tạm, tách cấu hình khỏi dữ liệu thật.
+.\.venv\Scripts\python.exe scripts/run_backend_tests.py
+
+$env:HANZIGO_DB_DRIVER = 'libsql'
+.\.venv\Scripts\python.exe scripts/run_backend_tests.py
+Remove-Item Env:HANZIGO_DB_DRIVER
+
+flutter analyze --no-fatal-infos
 flutter test
+
+# Cần build/web từ bước cài đặt để kiểm tra web tích hợp.
+.\.venv\Scripts\python.exe -m playwright install chromium
+$env:WEB_APP_DIR = (Resolve-Path build/web).Path
+.\.venv\Scripts\python.exe scripts/run_backend_tests.py --smoke-browser
+.\.venv\Scripts\python.exe scripts/run_backend_tests.py --smoke-unified
 ```
 
-Ứng dụng có màn hình đăng nhập và tự dùng token phiên hiện tại; không truyền token
-qua `--dart-define`. Với Android emulator:
+Các ca kiểm thử bao gồm phân quyền, OTP, cách ly dữ liệu theo tài khoản, xung đột phiên bản, ràng buộc nội dung, phản hồi AI không hợp lệ và phúc khảo. Runner giả lập dịch vụ ngoài trong các ca liên quan; CI không chứng minh nhà cung cấp đang hoạt động hoặc giao dịch thanh toán thật đã hoàn tất.
 
-```powershell
-flutter run -d emulator-5554 `
-  --dart-define=HANZIGO_API_URL=http://10.0.2.2:8010/api
+## Đọc mã nguồn và tài liệu
+
+```text
+lib/                    Flutter: màn hình, widget, model và lớp gọi API
+admin/                  Cổng quản trị HTML/CSS/JavaScript
+backend/                FastAPI, nghiệp vụ, database và kiểm thử backend
+backend/data/           Dữ liệu từ vựng, bài học và nét chữ đóng gói
+api/index.py            Điểm vào FastAPI trên Vercel
+web/                    Cấu hình Web/PWA và tích hợp đăng nhập web
+scripts/                Build, kiểm thử và công cụ hỗ trợ
+test/                   Kiểm thử Flutter
+docs/                   Tài liệu chức năng, tích hợp và vận hành
+.github/workflows/      CI trên GitHub Actions
 ```
 
-Trên điện thoại thật, chạy Uvicorn với `--host 0.0.0.0`, thay URL bằng IPv4 của
-máy tính cùng Wi-Fi và cho phép cổng 8010 qua Windows Firewall. Production phải
-dùng HTTPS. Dữ liệu seed là bản nháp; Admin cần kiểm tra và chuyển đề sang
-`published` trước khi học viên nhìn thấy.
+| Muốn tìm hiểu | Tài liệu |
+|---|---|
+| API Admin và bàn giao tích hợp | [ADMIN_HANDOFF](docs/ADMIN_HANDOFF.md) — có ghi nhận lịch sử |
+| Các module đã tích hợp | [INTEGRATION_TEST](docs/INTEGRATION_TEST.md) |
+| Nguồn dữ liệu HSK và bài học | [HSK_VOCABULARY](docs/HSK_VOCABULARY.md), [HSK_LESSONS](docs/HSK_LESSONS.md) |
+| AI và giới hạn đánh giá | [ASSESSMENT_VALIDATION](docs/ASSESSMENT_VALIDATION.md), [AI_TROUBLESHOOTING](docs/AI_TROUBLESHOOTING.md) |
+| Triển khai và cấu hình dịch vụ | [VERCEL_HANDOFF](docs/VERCEL_HANDOFF.md), [EMAIL_OTP_SETUP](docs/EMAIL_OTP_SETUP.md), [SEPAY_GATEWAY](docs/SEPAY_GATEWAY.md) |
+| Hội thoại hỗ trợ và cài PWA | [SUPPORT_CHAT](docs/SUPPORT_CHAT.md), [ANDROID](docs/ANDROID.md) |
 
-## Phần Kiệt đã tích hợp
+## Phạm vi hiện tại và hướng phát triển
 
-- F15–F16: Test Nghe, audio thật, nộp bài, Gemini chấm và giải thích transcript/bẫy nghe.
-- F17: Test Đọc gồm trắc nghiệm/điền từ/đọc hiểu; bài tổng hợp Nghe–Đọc–Viết và điểm theo từng kỹ năng.
-- F21: lịch sử tra từ riêng theo tài khoản và Flashcard.
-- F22–F23–F25: tự lọc chữ viết tay/đoạn văn dưới 80, nộp lại nhiều lần và tự hoàn thành khi đạt từ 80.
-- F26–F27: dashboard dữ liệu thật, streak, tiến độ, radar bốn kỹ năng và báo cáo năng lực Gemini có cache.
+- Bản demo chính là **Web/PWA**. Repository có cấu trúc Flutter đa nền tảng; việc phát hành lên App Store/Google Play chưa nằm trong phạm vi bàn giao. PWA cần mạng cho API và AI.
+- Phản hồi AI hỗ trợ người học và có thể sai. Nghĩa Việt có hỗ trợ AI và rà soát mẫu; cần giáo viên kiểm định thêm. Chưa có bộ nhãn giáo viên độc lập để công bố độ chính xác chấm bài.
+- Hướng tiếp theo: bổ sung tập bài chuẩn có giáo viên chấm, theo dõi độ trễ/lỗi AI và kiểm thử tải trước khi mở rộng số người dùng.
 
-Các màn hình đều có trạng thái tải, rỗng, lỗi/thử lại. Không cần chạy lại
-`flutter create .`; iOS cần macOS/Xcode.
+Nhánh triển khai chính là **`main`**. Thay đổi mới được thực hiện trên nhánh riêng và đưa vào `main` qua Pull Request. Dữ liệu cá nhân, database local, khóa dịch vụ và bản xuất báo cáo được giữ ngoài repository.
 
-## Git
-
-Làm phần Nguyên trên `nguyen`, kiểm thử trước commit/push:
-
-```powershell
-git switch nguyen
-git add <cac-file-thay-doi>
-git commit -m "feat(admin): describe the completed change"
-git push origin HEAD:nguyen
-```
-
-PR cần nêu chức năng, API và kết quả test. Nguyên review quyền, dữ liệu và luồng tích hợp trước merge. Không tự merge hoặc push vào `main`.
-
-## Cập nhật theo Excel của Nguyên
-
-Xem [đối chiếu 23 đầu việc](docs/NGUYEN_ACCEPTANCE.md). Bổ sung chống ghi đè tài khoản, adapter Gemini có timeout/retry, kiểm tra kết nối AI và phúc khảo. Học viên mở `/review`; Admin xử lý trong **Duyệt kết quả → Yêu cầu phúc khảo**. Khởi động lại backend để tự nâng cấp DB cũ. Có 19 bài kiểm thử API và kiểm thử phúc khảo trên trình duyệt mobile. Gemini thật cần AI_API_KEY và model hợp lệ trên máy chủ.
-
-## Đối chiếu Usecase.xlsx và chạy bản cập nhật
-
-Xem [bảng đối chiếu 35 chức năng](docs/usecase-audit/ACCEPTANCE.md), bao gồm các điểm chưa thể xác nhận hoàn tất do thiếu SMTP/nội dung thực tế. Chạy ./Start-HanziGo.ps1 trên Windows khi đã có build/web; script sử dụng backend/.venv, giữ dữ liệu tại backend/hanzi_go.db và mở website chung trên cổng 8010.
-
-Học viên vào Cá nhân → Hồ sơ, ảnh đại diện và mật khẩu; Admin dùng Thông tin cá nhân. Quên mật khẩu nằm ở màn hình đăng nhập. Khách được tra từ, OCR và dùng thử dịch/sửa câu, không lưu dữ liệu cá nhân. Mục Bài ôn cá nhân hóa tạo bài luyện câu từ lỗi sai; các bài Nghe/Đọc/tổng hợp lưu nháp theo tài khoản và phiên bản đề trên thiết bị.
-
-## Bài học HSK 1–6
-
-48 bài học bổ trợ, 192 câu luyện tập, lưu tiến độ theo tài khoản và giao diện mobile/web. Xem [nội dung, cách học và API](docs/HSK_LESSONS.md). Bài học có sẵn khi backend khởi động, không cần gọi AI hoặc nhập lại database.
+Tài nguyên bên thứ ba có thông tin nguồn/giấy phép tại [assets/licenses](assets/licenses/) và [assets/fonts/OFL.txt](assets/fonts/OFL.txt); tham khảo thêm tài liệu dữ liệu HSK trước khi tái sử dụng.
