@@ -31,7 +31,8 @@ class HandwritingScreen extends StatefulWidget {
   State<HandwritingScreen> createState() => _HandwritingScreenState();
 }
 
-class _HandwritingScreenState extends State<HandwritingScreen> {
+class _HandwritingScreenState extends State<HandwritingScreen>
+    with SingleTickerProviderStateMixin {
   final _target = TextEditingController();
   final _searchController = TextEditingController();
   final _canvasController = HanziCanvasController();
@@ -59,8 +60,18 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
   HanziStrokeGuide? _strokeGuide;
   bool _loadingStrokeGuide = false;
   int _activeGuideStrokeIndex = 0;
-  bool _isPlayingAnimation = false;
-  Timer? _animationTimer;
+  bool _guidedPractice = false;
+  late final AnimationController _guideAnimation = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+  )..addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted) setState(() {});
+    });
+  bool get _showingGuide => _guidedPractice && _guideAnimation.isAnimating;
+  bool get _finishedGuide =>
+      _guidedPractice &&
+      _canvasController.strokeCount - (_isDrawing ? 1 : 0) >=
+          (_strokeGuide?.strokes.length ?? 0);
   bool _showGhostStrokes = false;
   bool _showStrokeNumbers = false;
 
@@ -121,7 +132,7 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
     _searchController.dispose();
     _canvasController.dispose();
     _searchDebounce?.cancel();
-    _animationTimer?.cancel();
+    _guideAnimation.dispose();
     super.dispose();
   }
 
@@ -518,22 +529,17 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
                               IconButton.outlined(
                                 icon: const Icon(Icons.replay),
                                 tooltip: 'Về nét 1',
-                                onPressed: _resetGuide,
+                                onPressed: _guidedPractice ? null : _resetGuide,
                               ),
                               IconButton.outlined(
                                 icon: const Icon(Icons.skip_previous),
                                 tooltip: 'Nét trước',
-                                onPressed: _prevStroke,
-                              ),
-                              FilledButton.tonalIcon(
-                                onPressed: _togglePlayAnimation,
-                                icon: Icon(_isPlayingAnimation ? Icons.pause : Icons.play_arrow),
-                                label: Text(_isPlayingAnimation ? 'Tạm dừng' : 'Tự động phát'),
+                                onPressed: _guidedPractice ? null : _prevStroke,
                               ),
                               IconButton.outlined(
                                 icon: const Icon(Icons.skip_next),
                                 tooltip: 'Nét tiếp theo',
-                                onPressed: _nextStroke,
+                                onPressed: _guidedPractice ? null : _nextStroke,
                               ),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -543,7 +549,9 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
                                   border: Border.all(color: const Color(0xFFE65100).withValues(alpha: 0.4)),
                                 ),
                                 child: Text(
-                                  'Nét ${_activeGuideStrokeIndex + 1}/${_strokeGuide!.totalStrokes}',
+                                  _finishedGuide
+                                      ? 'Đã tập đủ nét'
+                                      : 'Nét ${_activeGuideStrokeIndex + 1}/${_strokeGuide!.totalStrokes}',
                                   style: const TextStyle(
                                     color: Color(0xFFE65100),
                                     fontWeight: FontWeight.bold,
@@ -562,7 +570,7 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
               ],
               ],
               const SizedBox(height: 8),
-              if (!_isLookup && !_blind) ...[
+              if (!_isLookup && !_blind && !_guidedPractice) ...[
                 Container(
                   key: const Key('practice-stroke-preview'),
                   padding: const EdgeInsets.all(12),
@@ -598,6 +606,29 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
                 ),
                 const SizedBox(height: 12),
               ],
+              if (!_isLookup && !_blind && _strokeGuide?.strokes.isNotEmpty == true)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Wrap(
+                    spacing: 12,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      FilledButton.tonalIcon(
+                        key: const Key('toggle-guided-practice'),
+                        onPressed: _isDrawing || _submitting ? null : _toggleGuidedPractice,
+                        icon: Icon(_guidedPractice ? Icons.stop : Icons.play_arrow),
+                        label: Text(_guidedPractice ? 'Dừng hướng dẫn' : 'Luyện từng nét'),
+                      ),
+                      if (_guidedPractice)
+                        Text(
+                          _finishedGuide
+                              ? 'Đã tập đủ nét'
+                              : 'Nét ${_activeGuideStrokeIndex + 1}/${_strokeGuide!.strokes.length}',
+                          key: const Key('guided-stroke-progress'),
+                        ),
+                    ],
+                  ),
+                ),
               Semantics(
                 // Main writing tab keeps the canvas above optional search/guidance.
                 label: _practiceResult?.wrongStrokes.isNotEmpty == true
@@ -605,22 +636,24 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
                     : null,
                 child: HanziDrawingCanvas(
                   controller: _canvasController,
-                  enabled: !_submitting,
+                  enabled: !_submitting && !_showingGuide,
                   wrongStrokes: _blind
                       ? const {}
                       : _practiceResult?.wrongStrokes.toSet() ?? const {},
-                  guideStrokes: !_isLookup && !_blind && (_showGhostStrokes || _showStrokeNumbers) && _strokeGuide != null
+                  guideStrokes: !_isLookup && !_blind && (_guidedPractice || _showGhostStrokes || _showStrokeNumbers) && _strokeGuide != null
                       ? _strokeGuide!.strokes
                       : null,
-                  visibleGuideStrokeCount: _isPlayingAnimation || _activeGuideStrokeIndex > 0
+                  visibleGuideStrokeCount: _guidedPractice || _activeGuideStrokeIndex > 0
                       ? _activeGuideStrokeIndex + 1
                       : null,
-                  activeGuideStrokeIndex: !_isLookup && !_blind && _showGhostStrokes && _strokeGuide != null && _strokeGuide!.strokes.isNotEmpty
+                  activeGuideStrokeIndex: !_isLookup && !_blind && !_finishedGuide && (_guidedPractice || _showGhostStrokes) && _strokeGuide != null && _strokeGuide!.strokes.isNotEmpty
                       ? _activeGuideStrokeIndex
                       : null,
+                  guideAnimation: _guidedPractice ? _guideAnimation : null,
                   showStrokeNumbers: !_isLookup && !_blind && _showStrokeNumbers && _strokeGuide != null,
                   canvasKey: const Key('handwriting-canvas'),
                   onChanged: () => setState(_clearResults),
+                  onStrokeCompleted: _guidedPractice ? _syncGuidedStroke : null,
                   onDrawingStateChanged: (drawing) {
                     if (_isDrawing != drawing) {
                       setState(() => _isDrawing = drawing);
@@ -633,7 +666,11 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
                 child: Text(
                   _blind
                       ? 'Vẽ tự do — không cần theo thứ tự nét. Dù vẽ nhỏ hay lệch góc, hệ thống sẽ tự động căn giữa để nhận dạng chính xác.'
-                      : 'Giữ chuột và kéo trên ô vuông (hoặc dùng ngón tay) để viết từng nét. Có thể bấm "Căn giữa ô" nếu vẽ lệch.',
+                      : _finishedGuide
+                          ? 'Bạn đã viết đủ nét. Bấm chấm để xem kết quả.'
+                          : _guidedPractice
+                              ? (_showingGuide ? 'Đang vẽ nét mẫu…' : 'Đến lượt bạn. Nhấc bút để xem nét mẫu tiếp theo.')
+                              : 'Giữ chuột và kéo trên ô vuông (hoặc dùng ngón tay) để viết từng nét. Có thể bấm "Căn giữa ô" nếu vẽ lệch.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
@@ -643,12 +680,15 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: _submitting || _canvasController.isEmpty
+                      onPressed: _submitting || _isDrawing || _canvasController.isEmpty
                           ? null
-                          : () => setState(() {
-                              _canvasController.undo();
-                              _clearResults();
-                            }),
+                          : () {
+                              setState(() {
+                                _canvasController.undo();
+                                _clearResults();
+                              });
+                              _syncGuidedStroke();
+                            },
                       icon: const Icon(Icons.undo),
                       label: const Text('Hoàn tác'),
                     ),
@@ -656,12 +696,15 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: _submitting || _canvasController.isEmpty
+                      onPressed: _submitting || _isDrawing || _canvasController.isEmpty
                           ? null
-                          : () => setState(() {
-                              _canvasController.clear();
-                              _clearResults();
-                            }),
+                          : () {
+                              setState(() {
+                                _canvasController.clear();
+                                _clearResults();
+                              });
+                              _syncGuidedStroke();
+                            },
                       icon: const Icon(Icons.delete_outline),
                       label: const Text('Viết lại'),
                     ),
@@ -693,7 +736,7 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
               const SizedBox(height: 12),
               FilledButton.icon(
                 key: const Key('submit-handwriting'),
-                onPressed: _submitting ? null : _submit,
+                onPressed: _submitting || _isDrawing || _showingGuide ? null : _submit,
                 icon: _submitting
                     ? const SizedBox.square(
                         dimension: 20,
@@ -901,40 +944,35 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
     }
   }
 
-  void _togglePlayAnimation() {
-    if (_isPlayingAnimation) {
+  void _toggleGuidedPractice() {
+    if (_guidedPractice) {
       _stopAnimation();
-    } else {
-      _startAnimation();
+      return;
     }
+    if (_strokeGuide?.strokes.isNotEmpty != true) return;
+    setState(() => _guidedPractice = true);
+    _syncGuidedStroke();
   }
 
-  void _startAnimation() {
-    if (_strokeGuide == null || _strokeGuide!.strokes.isEmpty) return;
-    _stopAnimation();
+  void _syncGuidedStroke() {
+    final guide = _strokeGuide;
+    if (!_guidedPractice || guide == null || guide.strokes.isEmpty) return;
+    final count = _canvasController.strokeCount;
+    final lastIndex = guide.strokes.length - 1;
     setState(() {
-      _isPlayingAnimation = true;
-      _activeGuideStrokeIndex = 0;
-    });
-    _animationTimer = Timer.periodic(const Duration(milliseconds: 800), (timer) {
-      if (!mounted || _strokeGuide == null) {
-        timer.cancel();
-        return;
-      }
-      if (_activeGuideStrokeIndex < _strokeGuide!.strokes.length - 1) {
-        setState(() => _activeGuideStrokeIndex++);
+      _activeGuideStrokeIndex = count.clamp(0, lastIndex);
+      if (count <= lastIndex) {
+        _guideAnimation.forward(from: 0);
       } else {
-        _stopAnimation();
+        _guideAnimation.stop();
       }
     });
   }
 
   void _stopAnimation() {
-    _animationTimer?.cancel();
-    _animationTimer = null;
-    if (_isPlayingAnimation) {
-      setState(() => _isPlayingAnimation = false);
-    }
+    if (!_guidedPractice) return;
+    _guideAnimation.stop();
+    setState(() => _guidedPractice = false);
   }
 
   void _nextStroke() {

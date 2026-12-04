@@ -1,3 +1,5 @@
+import 'voucher.dart';
+
 class ReadingQuestion {
   const ReadingQuestion({
     required this.id,
@@ -121,10 +123,12 @@ class ReadingResult {
     required this.score,
     required this.feedback,
     required this.reviewItems,
+    this.rewardVoucher,
   });
 
   final int id;
   final double score;
   final String feedback;
   final List<ReadingReviewItem> reviewItems;
+  final Voucher? rewardVoucher;
 }

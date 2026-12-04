@@ -18,6 +18,7 @@ import 'dashboard_screen.dart';
 import 'review_screen.dart';
 import 'handwriting_screen.dart';
 import 'handwriting_retry_screen.dart';
+import 'voucher_history_screen.dart';
 import 'translation_screen.dart';
 import '../services/custom_exam_service.dart';
 import '../services/reading_exam_service.dart';
@@ -243,6 +244,21 @@ class ProfileScreen extends StatelessWidget {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => TranslationScreen(service: studentService!),
+                  ),
+                ),
+              ),
+            ),
+          if (studentService != null)
+            Card(
+              margin: const EdgeInsets.symmetric(horizontal: 20),
+              child: ListTile(
+                leading: const Icon(Icons.confirmation_number_outlined),
+                title: const Text('Lịch sử voucher'),
+                subtitle: const Text('Xem mã đã nhận và mã đã dùng'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => VoucherHistoryScreen(service: studentService!),
                   ),
                 ),
               ),

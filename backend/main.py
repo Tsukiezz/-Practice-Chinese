@@ -45,7 +45,7 @@ from models import (AIConfig, AdminCreateUser, AdminResetPassword, DictionaryLoo
 from premium_service import (
     PLAN_PRICES, COMPARISON_FEATURES,
     create_ai_100_score_voucher, get_sepay_config, update_sepay_config,
-    create_premium_order, complete_premium_order, redeem_voucher_direct,
+    create_premium_order, complete_premium_order, redeem_voucher_direct, get_voucher_history,
     process_sepay_webhook, cleanup_expired_pending_orders
 )
 
@@ -70,10 +70,11 @@ async def lifespan(app):
             init_ai_exam_tables(conn)
             from ai_reading import init_reading_tables
             init_reading_tables(conn)
-            from database import init_auth_tables, init_listening_exams, init_comprehensive_exams
+            from database import init_auth_tables, init_listening_exams, init_comprehensive_exams, init_voucher_history
             init_auth_tables(conn)
             init_listening_exams(conn)
             init_comprehensive_exams(conn)
+            init_voucher_history(conn)
     else:
         init_db()
         from vocabulary_catalog import init_catalog, refresh_search
@@ -2391,10 +2392,17 @@ def check_order_status(order_code: str, user=Depends(current_user)):
     }
 
 
+@app.get("/api/me/vouchers")
+def my_voucher_history(user=Depends(current_user)):
+    with database() as conn:
+        return get_voucher_history(conn, user["id"])
+
+
 @app.post("/api/premium/redeem-voucher")
 def redeem_voucher(body: RedeemVoucherRequest, user=Depends(current_user)):
     """Redeem voucher: immediately activate 1-month free Premium or report percentage discount."""
     with database() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         result = redeem_voucher_direct(conn, user["id"], body.code)
     return result
 

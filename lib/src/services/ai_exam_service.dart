@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../models/voucher.dart';
 
 class AIExamQuestion {
   const AIExamQuestion({
@@ -155,6 +156,7 @@ class AIExamFeedback {
     required this.totalQuestions,
     required this.summary,
     required this.details,
+    this.rewardVoucher,
   });
 
   final double score;
@@ -162,14 +164,16 @@ class AIExamFeedback {
   final int totalQuestions;
   final String summary;
   final List<AIExamFeedbackItem> details;
+  final Voucher? rewardVoucher;
 
-  factory AIExamFeedback.fromJson(Map<String, dynamic> json) {
+  factory AIExamFeedback.fromJson(Map<String, dynamic> json, {Voucher? rewardVoucher}) {
     final rawDetails = json['details'] as List<dynamic>? ?? const [];
     return AIExamFeedback(
       score: (json['score'] as num?)?.toDouble() ?? 0.0,
       correctCount: json['correct_count'] as int? ?? 0,
       totalQuestions: json['total_questions'] as int? ?? 0,
       summary: json['summary'] as String? ?? '',
+      rewardVoucher: rewardVoucher,
       details: rawDetails
           .map((d) => AIExamFeedbackItem.fromJson(d as Map<String, dynamic>))
           .toList(growable: false),
@@ -289,7 +293,10 @@ class AIExamService {
 
     final data = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     final feedbackData = data['feedback'] as Map<String, dynamic>;
-    return AIExamFeedback.fromJson(feedbackData);
+    return AIExamFeedback.fromJson(
+      feedbackData,
+      rewardVoucher: Voucher.fromReward(data['reward_voucher']),
+    );
   }
 
   Future<void> deleteExam(int examId) async {

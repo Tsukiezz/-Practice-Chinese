@@ -15,6 +15,54 @@ class PreviewService extends WordService {
 }
 
 void main() {
+  testWidgets('guided practice advances only after a completed gesture', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(720, 1350));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(home: HandwritingScreen(
+      service: PreviewService(), startInPractice: true,
+    )));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('toggle-guided-practice')));
+    await tester.pump();
+
+    HanziDrawingCanvas canvas() => tester.widget(find.byType(HanziDrawingCanvas));
+    expect(canvas().enabled, isFalse);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    expect(canvas().enabled, isTrue);
+    expect(canvas().activeGuideStrokeIndex, 0);
+
+    final origin = tester.getCenter(find.byKey(const Key('handwriting-canvas')));
+    final stroke = await tester.startGesture(origin);
+    await stroke.moveBy(const Offset(60, 0));
+    await tester.pump(const Duration(seconds: 2));
+    expect(canvas().activeGuideStrokeIndex, 0);
+    await stroke.up();
+    await tester.pump();
+    expect(canvas().enabled, isFalse);
+    expect(canvas().activeGuideStrokeIndex, 1);
+    await tester.pump(const Duration(milliseconds: 850));
+    await tester.pump();
+
+    final interrupted = await tester.startGesture(origin);
+    await interrupted.moveBy(const Offset(-30, 0));
+    await interrupted.cancel();
+    await tester.pump();
+    expect(canvas().activeGuideStrokeIndex, 1);
+    expect(canvas().controller.strokeCount, 1);
+
+    final second = await tester.startGesture(origin);
+    await second.moveBy(const Offset(-60, 0));
+    await second.up();
+    await tester.pump();
+    expect(find.text('Đã tập đủ nét'), findsOneWidget);
+    expect(canvas().controller.strokeCount, 2);
+    await tester.tap(find.text('Hoàn tác'));
+    await tester.pump();
+    expect(canvas().activeGuideStrokeIndex, 1);
+    expect(canvas().controller.strokeCount, 1);
+  });
+
   testWidgets('compact preview leaves drawing guides off on mobile', (tester) async {
     await tester.binding.setSurfaceSize(const Size(320, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));

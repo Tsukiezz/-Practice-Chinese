@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../widgets/voucher_reward.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -327,6 +328,7 @@ class _AiExamScreenState extends State<AiExamScreen> with SingleTickerProviderSt
           _activeExam = null;
         });
         _loadHistory();
+        await showVoucherReward(context, feedback.rewardVoucher);
       }
     } catch (e) {
       if (mounted) {

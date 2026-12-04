@@ -5,19 +5,29 @@ import '../theme/app_theme.dart';
 import '../services/benefits_service.dart';
 
 class _ImmediatePanGestureRecognizer extends PanGestureRecognizer {
+  VoidCallback? onPointerCancelled;
+
   @override
   void addAllowedPointer(PointerDownEvent event) {
     super.addAllowedPointer(event);
     resolve(GestureDisposition.accepted);
   }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event is PointerCancelEvent) onPointerCancelled?.call();
+    super.handleEvent(event);
+  }
 }
 
 class HanziCanvasController extends ChangeNotifier {
   final List<List<Offset>> _strokes = [];
+  bool _strokeInProgress = false;
 
   bool get isEmpty => _strokes.isEmpty;
   int get strokeCount => _strokes.length;
   void restore(List<dynamic> strokes) {
+    _strokeInProgress = false;
     _strokes.clear();
     for (final stroke in strokes) {
       _strokes.add(
@@ -45,6 +55,7 @@ class HanziCanvasController extends ChangeNotifier {
   }).toList(growable: false);
 
   void start(Offset point, Size size) {
+    _strokeInProgress = true;
     _strokes.add([_normalize(point, size)]);
     notifyListeners();
   }
@@ -61,7 +72,9 @@ class HanziCanvasController extends ChangeNotifier {
     }
   }
 
-  void end() {
+  bool end() {
+    if (!_strokeInProgress) return false;
+    _strokeInProgress = false;
     if (_strokes.isNotEmpty) {
       if (_strokes.last.length == 1) {
         // Ensure single-point dots (chấm nét 1, 2) are preserved
@@ -70,15 +83,23 @@ class HanziCanvasController extends ChangeNotifier {
       }
     }
     notifyListeners();
+    return true;
+  }
+
+  void cancel() {
+    if (!_strokeInProgress) return;
+    undo();
   }
 
   void undo() {
+    _strokeInProgress = false;
     if (_strokes.isEmpty) return;
     _strokes.removeLast();
     notifyListeners();
   }
 
   void clear() {
+    _strokeInProgress = false;
     if (_strokes.isEmpty) return;
     _strokes.clear();
     notifyListeners();
@@ -140,9 +161,11 @@ class HanziDrawingCanvas extends StatelessWidget {
     this.guideStrokes,
     this.visibleGuideStrokeCount,
     this.activeGuideStrokeIndex,
+    this.guideAnimation,
     this.showStrokeNumbers = false,
     this.onChanged,
     this.onDrawingStateChanged,
+    this.onStrokeCompleted,
     this.canvasKey,
     this.maxWidth = 520,
   });
@@ -153,9 +176,11 @@ class HanziDrawingCanvas extends StatelessWidget {
   final List<List<Offset>>? guideStrokes;
   final int? visibleGuideStrokeCount;
   final int? activeGuideStrokeIndex;
+  final Animation<double>? guideAnimation;
   final bool showStrokeNumbers;
   final VoidCallback? onChanged;
   final ValueChanged<bool>? onDrawingStateChanged;
+  final VoidCallback? onStrokeCompleted;
   final Key? canvasKey;
   final double maxWidth;
 
@@ -318,6 +343,9 @@ class HanziDrawingCanvas extends StatelessWidget {
                         () => _ImmediatePanGestureRecognizer(),
                         (_ImmediatePanGestureRecognizer instance) {
                           instance
+                            ..onPointerCancelled = onStrokeCompleted == null
+                                ? null
+                                : controller.cancel
                             ..onStart = (details) {
                               onDrawingStateChanged?.call(true);
                               controller.start(
@@ -335,12 +363,17 @@ class HanziDrawingCanvas extends StatelessWidget {
                             }
                             ..onEnd = (_) {
                               onDrawingStateChanged?.call(false);
-                              controller.end();
+                              final completed = controller.end();
                               onChanged?.call();
+                              if (completed) onStrokeCompleted?.call();
                             }
                             ..onCancel = () {
                               onDrawingStateChanged?.call(false);
-                              controller.end();
+                              if (onStrokeCompleted == null) {
+                                controller.end();
+                              } else {
+                                controller.cancel();
+                              }
                               onChanged?.call();
                             };
                         },
@@ -359,6 +392,7 @@ class HanziDrawingCanvas extends StatelessWidget {
                     guideStrokes: guideStrokes,
                     visibleGuideStrokeCount: visibleGuideStrokeCount,
                     activeGuideStrokeIndex: activeGuideStrokeIndex,
+                    guideAnimation: guideAnimation,
                     showStrokeNumbers: showStrokeNumbers,
                   ),
                   child: Container(
@@ -386,7 +420,7 @@ class HanziDrawingCanvas extends StatelessWidget {
 }
 
 class _HanziPainter extends CustomPainter {
-  const _HanziPainter(
+  _HanziPainter(
     this.strokes, {
     this.brush = 'default',
     this.inkColor = const Color(0xFF24332E),
@@ -394,8 +428,9 @@ class _HanziPainter extends CustomPainter {
     this.guideStrokes,
     this.visibleGuideStrokeCount,
     this.activeGuideStrokeIndex,
+    this.guideAnimation,
     this.showStrokeNumbers = false,
-  });
+  }) : super(repaint: guideAnimation);
 
   final List<List<Offset>> strokes;
   final String brush;
@@ -404,6 +439,7 @@ class _HanziPainter extends CustomPainter {
   final List<List<Offset>>? guideStrokes;
   final int? visibleGuideStrokeCount;
   final int? activeGuideStrokeIndex;
+  final Animation<double>? guideAnimation;
   final bool showStrokeNumbers;
 
   @override
@@ -445,6 +481,7 @@ class _HanziPainter extends CustomPainter {
         final gStroke = guideStrokes![i];
         if (gStroke.isEmpty) continue;
         final isActive = (activeGuideStrokeIndex == i);
+        final progress = isActive ? (guideAnimation?.value ?? 1.0) : 1.0;
 
         if (isActive) {
           guidePaint
@@ -456,6 +493,7 @@ class _HanziPainter extends CustomPainter {
             ..strokeWidth = 6.5;
         }
 
+        if (progress <= 0) continue;
         if (gStroke.length == 1) {
           final pt = Offset(
             gStroke.first.dx / 1024 * size.width,
@@ -475,7 +513,15 @@ class _HanziPainter extends CustomPainter {
               pt.dy / 1024 * size.height,
             );
           }
-          canvas.drawPath(path, guidePaint);
+          if (progress < 1) {
+            final segments = path.computeMetrics().iterator;
+            if (segments.moveNext()) {
+              final metric = segments.current;
+              canvas.drawPath(metric.extractPath(0, metric.length * progress), guidePaint);
+            }
+          } else {
+            canvas.drawPath(path, guidePaint);
+          }
         }
 
         // Show starting point badge if active or numbers enabled

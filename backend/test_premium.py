@@ -109,6 +109,30 @@ class TestPremiumSystem(unittest.TestCase):
         self.assertEqual(voucher["is_free_month"], 0)
         self.assertEqual(voucher["created_by"], "ai")
 
+    def test_voucher_history_uses_account_and_completed_orders(self):
+        with database() as conn:
+            reward = create_ai_100_score_voucher(conn, self.student_id)
+            create_ai_100_score_voucher(conn, self.admin_id)
+        code = reward["code"]
+        forbidden = self.client.post(
+            "/api/premium/redeem-voucher", headers=self.admin_headers, json={"code": code},
+        )
+        self.assertEqual(forbidden.status_code, 400)
+        response = self.client.post(
+            "/api/premium/orders", headers=self.student_headers,
+            json={"plan_type": "1_month", "voucher_code": code},
+        )
+        self.assertEqual(response.status_code, 201)
+        pending = self.client.get("/api/me/vouchers", headers=self.student_headers).json()
+        self.assertEqual([item["code"] for item in pending["received"]], [code])
+        self.assertEqual(pending["received"][0]["status"], "available")
+        self.assertEqual(pending["used"], [])
+        with database() as conn:
+            complete_premium_order(conn, response.json()["order_code"])
+        used = self.client.get("/api/me/vouchers", headers=self.student_headers).json()
+        self.assertEqual(used["received"][0]["status"], "used")
+        self.assertEqual([item["code"] for item in used["used"]], [code])
+
     def test_order_creation_and_sepay_qr(self):
         res = self.client.post(
             "/api/premium/orders",
@@ -191,6 +215,9 @@ class TestPremiumSystem(unittest.TestCase):
         self.assertTrue(user_data["is_premium"])
         self.assertGreater(user_data["days_remaining"], 28)
         self.assertEqual(user_data["streak_freezes"], 3)
+        history = self.client.get("/api/me/vouchers", headers=self.student_headers).json()
+        self.assertEqual([item["code"] for item in history["used"]], ["FREEMONTH1"])
+        self.assertTrue(history["used"][0]["is_free_month"])
 
     def test_sepay_webhook_flow(self):
         import hashlib, hmac, json

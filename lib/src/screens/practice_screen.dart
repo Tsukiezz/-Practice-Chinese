@@ -14,6 +14,7 @@ import '../services/pronunciation_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/hanzi_drawing_canvas.dart';
+import '../widgets/voucher_reward.dart';
 
 class PracticeScreen extends StatefulWidget {
   const PracticeScreen({
@@ -1234,6 +1235,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
         _result = result;
         _submitting = false;
       });
+      await showVoucherReward(context, result.rewardVoucher);
     } on ReadingApiException catch (error) {
       if (!mounted) return;
       setState(() {

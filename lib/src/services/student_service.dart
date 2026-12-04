@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import '../models/voucher.dart';
 import 'dart:ui';
 
 import 'package:http/http.dart' as http;
@@ -440,6 +441,13 @@ class StudentService {
   final String baseUrl;
   final Future<String?> Function() tokenProvider;
   final http.Client _client;
+
+  Future<VoucherHistory> fetchVoucherHistory() async {
+    final response = await _request('GET', Uri.parse('$baseUrl/me/vouchers'));
+    return VoucherHistory.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
 
   Future<Map<String, dynamic>> fetchLessons() async {
     final response = await _request(

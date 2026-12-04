@@ -78,6 +78,18 @@ def init_auth_tables(conn):
     migrate_legacy_codes(conn)
 
 
+def init_voucher_history(conn):
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS voucher_direct_uses (
+            id INTEGER PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            code TEXT NOT NULL,
+            used_at INTEGER NOT NULL
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_voucher_direct_uses_user ON voucher_direct_uses(user_id, used_at)")
+
+
 def init_db():
     with database() as conn:
         conn.executescript("""
@@ -282,6 +294,7 @@ def init_db():
         );
         CREATE INDEX IF NOT EXISTS idx_vouchers_code ON vouchers(code);
         """)
+        init_voucher_history(conn)
 
         ai_cols = {row['name'] for row in conn.execute('PRAGMA table_info(ai_config)')}
         if 'chat_prompt' not in ai_cols:

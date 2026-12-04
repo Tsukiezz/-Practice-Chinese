@@ -104,6 +104,30 @@ def create_ai_100_score_voucher(conn, user_id: int) -> dict[str, Any]:
     return dict(row)
 
 
+def get_voucher_history(conn, user_id: int) -> dict[str, Any]:
+    received = conn.execute("""
+        SELECT code, discount_percent, is_free_month, created_at, expires_at,
+            CASE WHEN NOT is_active THEN 'inactive'
+                 WHEN used_count >= max_uses THEN 'used'
+                 WHEN expires_at > 0 AND expires_at < ? THEN 'expired'
+                 ELSE 'available' END AS status
+        FROM vouchers WHERE user_id = ?
+        ORDER BY created_at DESC, id DESC
+    """, (int(time.time()), user_id)).fetchall()
+    used = conn.execute("""
+        SELECT voucher_code AS code, discount_percent,
+               CASE WHEN sepay_reference_code = 'FREE_VOUCHER' THEN 1 ELSE 0 END AS is_free_month,
+               COALESCE(completed_at, created_at) AS used_at
+        FROM premium_orders
+        WHERE user_id = ? AND status = 'completed' AND voucher_code IS NOT NULL
+        UNION ALL
+        SELECT code, 100 AS discount_percent, 1 AS is_free_month, used_at
+        FROM voucher_direct_uses WHERE user_id = ?
+        ORDER BY used_at DESC, code
+    """, (user_id, user_id)).fetchall()
+    return {"received": [dict(row) for row in received], "used": [dict(row) for row in used]}
+
+
 def get_sepay_config(conn) -> dict[str, Any]:
     """Retrieve or initialize default SePay configuration."""
     row = conn.execute("SELECT * FROM sepay_config WHERE id = 1").fetchone()
@@ -207,6 +231,8 @@ def create_premium_order(conn, user_id: int, plan_type: str, voucher_code: str |
         if not voucher_row:
             raise HTTPException(400, f"Mã voucher '{clean_voucher}' không tồn tại.")
         matched_voucher = dict(voucher_row)
+        if matched_voucher["user_id"] not in (None, user_id):
+            raise HTTPException(400, "Mã voucher không khả dụng cho tài khoản này.")
         if not matched_voucher["is_active"]:
             raise HTTPException(400, "Mã voucher này đã bị vô hiệu hóa.")
         now = int(time.time())
@@ -353,6 +379,8 @@ def redeem_voucher_direct(conn, user_id: int, code: str) -> dict[str, Any]:
         raise HTTPException(400, f"Mã voucher '{clean_code}' không hợp lệ hoặc không tồn tại.")
 
     voucher = dict(row)
+    if voucher["user_id"] not in (None, user_id):
+        raise HTTPException(400, "Mã voucher không khả dụng cho tài khoản này.")
     now = int(time.time())
 
     if not voucher["is_active"]:
@@ -382,6 +410,10 @@ def redeem_voucher_direct(conn, user_id: int, code: str) -> dict[str, Any]:
         conn.execute(
             """UPDATE vouchers SET used_count = used_count + 1 WHERE id = ?""",
             (voucher["id"],)
+        )
+        conn.execute(
+            "INSERT INTO voucher_direct_uses(user_id, code, used_at) VALUES (?, ?, ?)",
+            (user_id, voucher["code"], now),
         )
 
         return {

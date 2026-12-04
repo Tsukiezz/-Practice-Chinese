@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/reading_exam.dart';
+import '../models/voucher.dart';
 
 abstract interface class ReadingExamRepository {
   Future<List<ReadingExam>> fetchReadingExams(int hsk);
@@ -93,6 +94,7 @@ class ReadingExamService implements ReadingExamRepository {
         id: result['id'] as int,
         score: (result['score'] as num).toDouble(),
         feedback: result['feedback'] as String? ?? '',
+        rewardVoucher: Voucher.fromReward(result['reward_voucher']),
         reviewItems: questions.map((item) {
           final question = item as Map<String, dynamic>;
           final id = question['id'] as String;
