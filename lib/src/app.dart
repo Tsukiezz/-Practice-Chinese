@@ -391,7 +391,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         onPointerMove: (_) => _onUserActivity(),
         child: Scaffold(
           appBar: PreferredSize(
-            preferredSize: const Size.fromHeight(60),
+            preferredSize: const Size.fromHeight(64),
             child: Container(
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surface,

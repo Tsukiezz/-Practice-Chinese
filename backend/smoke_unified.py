@@ -95,7 +95,7 @@ def run():
                 def login(email):
                     page.goto(base)
                     page.locator('flt-semantics-placeholder').evaluate('(el) => el.click()')
-                    for label, value in [('Email', email), ('Mật khẩu', password)]:
+                    for label, value in [('Nhập email', email), ('Nhập mật khẩu', password)]:
                         fill_field(label, value)
                     page.get_by_role('button', name='Đăng nhập', exact=True).click()
 
@@ -198,7 +198,8 @@ def run():
                 page.get_by_role('button',name='Back',exact=True).click()
                 print('PASS: Vy pronunciation playback, save/notebook/remove on shared backend',flush=True)
                 page.get_by_role('button',name='Quay lại',exact=True).click()
-                page.get_by_role('tab', name='Nghe', exact=True).click()
+                page.get_by_role('tab', name='Khám phá', exact=True).click()
+                page.get_by_role('button', name='Nghe', exact=True).click()
                 print('PASS: student login on shared website', flush=True)
                 phase = 'listening playback'
                 page.get_by_text('HSK 1 · Nghe Chào hỏi (mẫu)').click()
@@ -215,7 +216,7 @@ def run():
                 phase = 'reload and student logout'
                 page.reload()
                 page.locator('flt-semantics-placeholder').evaluate('(el) => el.click()')
-                expect(page.get_by_role('tab', name='Nghe', exact=True)).to_be_visible()
+                expect(page.get_by_role('tab', name='Khám phá', exact=True)).to_be_visible()
                 page.get_by_role('tab', name='Cá nhân', exact=True).click()
                 logout = page.get_by_role('button', name='Đăng xuất', exact=True)
                 # The logout action is in the profile header. Wait for Flutter's
@@ -223,7 +224,7 @@ def run():
                 expect(logout).to_be_visible()
                 logout.click()
                 page.get_by_role('alertdialog').get_by_role('button', name='Đăng xuất', exact=True).click()
-                expect(page.get_by_role('textbox', name=re.compile(r'^Email(?:\s|$)'))).to_be_visible()
+                expect(page.get_by_role('textbox', name=re.compile(r'^Nhập email(?:\s|$)'))).to_be_visible()
                 # A student cannot unlock Admin by writing a token into browser storage.
                 phase = 'role protection'
                 auth = httpx.post(base + '/api/auth/login', json={'email':'student@example.test','password':password}).json()
@@ -259,7 +260,7 @@ def run():
                         otp_code = Path(env['TEST_OTP_OUTBOX']).read_text()
                         fill_field('6 chữ số', otp_code)
                         page.get_by_role('button', name='Xác nhận & Hoàn tất', exact=True).click()
-                        expect(page.get_by_role('tab',name='Nghe',exact=True)).to_be_visible()
+                        expect(page.get_by_role('tab',name='Cá nhân',exact=True)).to_be_visible()
                         created=httpx.post(base+'/api/auth/login',json={'email':'newstudent@example.test','password':password})
                         assert created.status_code==200 and created.json()['user']['role']=='student'
                         page.close()

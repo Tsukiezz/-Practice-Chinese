@@ -130,12 +130,12 @@ void main() {
       ),
     );
     expect(
-      find.text('Một chút mỗi ngày.\nTự tin hơn mỗi bước.'),
+      find.text('Học theo cấp HSK'),
       findsOneWidget,
     );
-    await tester.scrollUntilVisible(find.text('Hôm nay bạn muốn học gì?'), 250,
+    await tester.scrollUntilVisible(find.text('Luyện kỹ năng'), 250,
       scrollable: find.byType(Scrollable).first);
-    expect(find.text('Hôm nay bạn muốn học gì?'), findsOneWidget);
+    expect(find.text('Luyện kỹ năng'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
