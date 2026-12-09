@@ -16,6 +16,7 @@ from support_attachments import AttachmentInput, validate_attachment, check_file
 from chat_exam_guard import ExamLock, update_lock, blocked, require_chat_allowed
 from product_knowledge import product_knowledge, local_product_answer
 from services import ai_settings, _post_gemini, _decode_gemini_candidate
+from ai_generation import generation_settings
 
 router = APIRouter(prefix='/api')
 HANDOFF = 'Đợi một chút, quản trị viên sẽ liên lạc lại ngay'
@@ -24,13 +25,13 @@ SESSION_IDLE_SECONDS = 300
 
 
 DEFAULT_OFF_TOPIC_DECLINE_MESSAGE = (
-    "Xin lỗi bạn, tôi là Trợ lý AI được huấn luyện chuyên sâu trong khuôn khổ học tiếng Trung và sử dụng ứng dụng HanziGo. "
+    "Xin lỗi bạn, tôi là Trợ lý AI được cấu hình để hỗ trợ học tiếng Trung và sử dụng ứng dụng HanziGo. "
     "Câu hỏi này không thuộc phạm vi học tiếng Trung hay tính năng của ứng dụng nên tôi không có nghĩa vụ giải đáp.\n\n"
     "Yêu cầu của bạn đã được ghi nhận và chuyển tiếp đến Quản trị viên (Admin) để tiếp nhận hỗ trợ."
 )
 OFF_TOPIC_DECLINE_MESSAGE = DEFAULT_OFF_TOPIC_DECLINE_MESSAGE
 
-DEFAULT_CHAT_SYSTEM_PROMPT = '''Bạn là Trợ lý AI HanziGo - AI chuyên biệt do HanziGo phát triển và huấn luyện riêng trong khuôn khổ ứng dụng học tiếng Trung HanziGo.
+DEFAULT_CHAT_SYSTEM_PROMPT = '''Bạn là Trợ lý AI HanziGo, sử dụng mô hình Gemini và được HanziGo định hướng để hỗ trợ học tiếng Trung và sử dụng ứng dụng.
 Bạn trả lời bằng tiếng Việt thân thiện, chuẩn mực sư phạm.
 
 PHẠM VI NHIỆM VỤ CỦA BẠN (CHỈ TRẢ LỜI CÁC CHỦ ĐỀ NÀY):
@@ -501,7 +502,7 @@ Trả về định dạng JSON:
     payload = {
         'systemInstruction': {'parts': [{'text': prompt}]},
         'contents': [{'role': 'user', 'parts': parts}],
-        'generationConfig': {'temperature': 0.4, 'maxOutputTokens': 4096,
+        'generationConfig': {**generation_settings(settings),
             'responseMimeType': 'application/json', 'responseJsonSchema': {
                 'type': 'object', 'properties': {'answer': {'type': 'string'},
                     'chinese_topic': {'type': 'boolean'}, 'needs_admin': {'type': 'boolean'}},

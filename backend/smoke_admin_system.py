@@ -47,6 +47,8 @@ def main():
                 tid = 'smoke-thread-'+str(i)
                 conn.execute('INSERT INTO chat_threads(id,user_id,name,state,created_at,updated_at) VALUES(?,?,?,?,?,?)',
                     (tid,user_id,name,['waiting','ai','admin'][i%3],now-1800,now-i*120))
+                conn.execute('INSERT INTO chat_sessions VALUES(?,?,?,?)',
+                    (tid, 'smoke-session-'+str(i), 0, now+300))
                 for m in range(130 if i == 0 else 3):
                     role = ['user','assistant','admin'][m%3]
                     text = ['Em muốn phân biệt cách dùng 了 và 过, thầy cô giải thích thêm giúp em nhé.',
@@ -63,6 +65,7 @@ def main():
                 browser = p.chromium.launch(channel=os.getenv('PLAYWRIGHT_CHANNEL','msedge'),headless=True)
                 login_page = browser.new_page(viewport={'width':390,'height':844})
                 login_page.goto(f'http://127.0.0.1:{port}/admin')
+                expect(login_page.locator('.preview-controls')).to_have_count(0)
                 password = login_page.locator('[name=password]')
                 password.fill('Visibility-only-test')
                 login_page.locator('#toggle-password').click()
@@ -80,6 +83,7 @@ def main():
                 page.on('pageerror',lambda error: errors.append(str(error)))
                 page.on('request',lambda request: config_requests.append(request.url) if request.url.endswith('/api/admin/ai-config') and request.method == 'GET' else None)
                 page.goto(f'http://127.0.0.1:{port}/admin')
+                expect(page.locator('.preview-controls')).to_have_count(0)
                 page.locator('[data-toggle-group="system"]').click()
 
                 def navigate(name):
@@ -89,7 +93,10 @@ def main():
 
                 navigate('ai')
                 expect(page.locator('#ai-form')).to_be_visible()
+                expect(page.locator('.ai-scope-note')).to_contain_text('trợ lý chat')
                 assert len(config_requests) == 1, config_requests
+                page.locator('[name="temperature"]').fill('0.6')
+                page.locator('[name="max_tokens"]').fill('4321')
                 prompt = page.locator('[name="system_prompt"]')
                 prompt.fill(prompt.input_value()+'\nHướng dẫn rõ từng lỗi và kèm ví dụ.')
                 draft = prompt.input_value()
@@ -99,6 +106,10 @@ def main():
                 expect(page.locator('.ai-test')).to_be_disabled()
                 page.locator('.ai-save').click()
                 expect(page.locator('#ai-error')).to_have_text('Đã lưu thành công.')
+                with storage.database() as conn:
+                    saved_config = conn.execute('SELECT temperature,max_tokens FROM ai_config WHERE id=1').fetchone()
+                    assert saved_config['temperature'] == 0.6
+                    assert saved_config['max_tokens'] == 4321
                 expect(page.locator('.ai-save')).to_be_disabled()
                 expect(page.locator('.ai-save')).to_have_css('cursor', 'default')
                 page.locator('.ai-test').click()

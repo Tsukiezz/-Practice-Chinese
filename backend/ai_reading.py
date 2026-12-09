@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from database import database
+from ai_generation import generation_settings
 from assessment_quality import (transcript_feedback, has_audio_payload, valid_score, reading_assessment_metadata, reading_feedback)
 from services import (
     ai_settings,
@@ -353,8 +354,7 @@ def evaluate_pronunciation_with_gemini(
                 "generationConfig": {
                     "responseMimeType": "application/json",
                     "responseSchema": schema,
-                    "temperature": 0.3,
-                    "maxOutputTokens": 4096,
+                    **generation_settings(settings),
                 },
             },
             timeout=35.0,

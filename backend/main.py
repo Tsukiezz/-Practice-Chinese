@@ -1977,7 +1977,10 @@ def my_capability(user=Depends(current_user)):
             "updated_at": None,
             "generated_by": "default",
         }
-    fingerprint = hashlib.sha256(json.dumps(summary, sort_keys=True).encode()).hexdigest()
+    from ai_generation import config_cache_scope
+    settings = ai_settings()
+    fingerprint = hashlib.sha256(json.dumps(
+        [summary, config_cache_scope(settings)], sort_keys=True).encode()).hexdigest()
     with database() as conn:
         cached = conn.execute("SELECT * FROM capability_reports WHERE user_id=?", (user["id"],)).fetchone()
     if cached is not None and cached["fingerprint"] == fingerprint:
@@ -1988,7 +1991,7 @@ def my_capability(user=Depends(current_user)):
             "updated_at": cached["updated_at"], "generated_by": "cache",
         }
     try:
-        output = gemini_capability_provider(ai_settings(), json.dumps(summary, ensure_ascii=False))
+        output = gemini_capability_provider(settings, json.dumps(summary, ensure_ascii=False))
         feedback = output["feedback"]
         strengths, improvements = output["strengths"], output["improvements"]
         if (not isinstance(feedback, str) or not feedback.strip()

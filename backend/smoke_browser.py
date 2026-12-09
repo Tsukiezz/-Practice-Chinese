@@ -177,7 +177,7 @@ def run():
                 page.locator('#ai-form [name=model]').fill('test-model')
                 page.get_by_role('button',name='Lưu cấu hình',exact=True).click()
                 expect(page.locator('#ai-form [name=model]')).to_have_value('test-model')
-                expect(page.locator('#notice')).to_have_text('Đã lưu cấu hình và huấn luyện Trợ lý AI')
+                expect(page.locator('#notice')).to_have_text('Đã lưu cấu hình Trợ lý AI')
                 navigate('Nhật ký quản trị')
                 page.get_by_role('button',name='Xem đầy đủ',exact=True).first.click()
                 editor.get_by_text('Xem toàn bộ dữ liệu gốc', exact=True).click()
@@ -195,9 +195,8 @@ def run():
                 expect(page.get_by_role('cell',name='Đã khóa',exact=True)).to_be_visible()
                 assert httpx.get(base+'/api/me',headers=auth).status_code==401
 
-                page.get_by_role('button',name='Xem giao diện điện thoại',exact=True).click()
-                app_box = page.locator('#app').bounding_box()
-                assert app_box is not None and app_box['width'] <= 440
+                expect(page.locator('.preview-controls')).to_have_count(0)
+                page.set_viewport_size({'width':390,'height':844})
                 expect(page.locator('#menu-toggle')).to_be_visible()
                 expect(page.locator('#admin-menu')).not_to_be_visible()
                 page.locator('#menu-toggle').click()
@@ -209,8 +208,8 @@ def run():
                 page.locator('#content h1').click()
                 expect(page.locator('#admin-menu')).not_to_be_visible()
                 assert page.locator('tbody tr').first.evaluate("el => getComputedStyle(el).display") == 'grid'
-                page.screenshot(path=str(artifacts / 'admin-phone-preview.png'),full_page=True)
-                page.get_by_role('button',name='Trở về giao diện máy tính',exact=True).click()
+                page.screenshot(path=str(artifacts / 'admin-mobile.png'),full_page=True)
+                page.set_viewport_size({'width':1440,'height':1000})
                 assert page.locator('tbody tr').first.evaluate("el => getComputedStyle(el).display") == 'table-row'
 
                 page.set_viewport_size({'width':320,'height':740})

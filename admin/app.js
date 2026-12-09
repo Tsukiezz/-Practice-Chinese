@@ -17,7 +17,7 @@ const pages = {
   vocabulary: ['Kho 5.000 từ & nét chuẩn', 'Nguồn 5.000 từ vựng HSK 1–6 và thứ tự nét canvas chuẩn.'],
   exams: ['Ngân hàng đề thi HSK', 'Biên soạn và quản lý đề thi Nghe, Đọc, Viết theo chuẩn HSK 1–6.'],
   lessons: ['Lộ trình 48 bài học', 'Danh mục bài học giáo trình HanziGo và mục tiêu từng cấp độ.'],
-  ai: ['Cấu hình Trợ lý AI', 'Quản lý mô hình, huấn luyện trợ lý học tập và hướng dẫn chấm bài.'],
+  ai: ['Cấu hình Trợ lý AI', 'Quản lý mô hình, tùy chỉnh trợ lý học tập và hướng dẫn chấm bài.'],
   logs: ['Nhật ký quản trị', 'Các thay đổi được ghi nhận cùng người thực hiện và thời gian minh bạch.'],
   premium: ['👑 HanziGo Premium & SePay', 'Quản lý người chuyển khoản SePay, kích hoạt VIP và cấu hình mã Voucher giảm giá.'],
 };
@@ -59,18 +59,6 @@ const NAV_GROUPS = [
   }
 ];
 const expandedGroups = new Set();
-
-// Desktop testers can use the same compact layout as a phone without DevTools.
-const previewControls = document.createElement('div');
-previewControls.className = 'preview-controls';
-previewControls.innerHTML = '<span>HanziGo Admin</span><button type="button" aria-pressed="false">Xem giao diện điện thoại</button>';
-document.body.insertBefore(previewControls, root);
-previewControls.querySelector('button').onclick = event => {
-  setMenu(false);
-  const active = document.body.classList.toggle('preview-mobile');
-  event.currentTarget.setAttribute('aria-pressed', String(active));
-  event.currentTarget.textContent = active ? 'Trở về giao diện máy tính' : 'Xem giao diện điện thoại';
-};
 
 function setMenu(open, restoreFocus = false) {
   const sidebar = document.querySelector('.sidebar');

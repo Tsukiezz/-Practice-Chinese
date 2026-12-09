@@ -1,7 +1,7 @@
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const modules = {connection_test:'Kiểm tra kết nối',reading:'Chấm đọc',listening:'Chấm nghe',writing:'Chấm viết',translation:'Dịch & ngữ pháp',capability:'Báo cáo năng lực',exam:'Chấm bài thi',handwriting:'Viết tay',personalized_practice:'Luyện tập cá nhân',support_chat:'Trợ lý học tập'};
 
-const DEFAULT_CHAT_PROMPT = `Bạn là Trợ lý AI HanziGo - AI chuyên biệt do HanziGo phát triển và huấn luyện riêng trong khuôn khổ ứng dụng học tiếng Trung HanziGo.
+const DEFAULT_CHAT_PROMPT = `Bạn là Trợ lý AI HanziGo, sử dụng mô hình Gemini và được HanziGo định hướng để hỗ trợ học tiếng Trung và sử dụng ứng dụng.
 Bạn trả lời bằng tiếng Việt thân thiện, chuẩn mực sư phạm.
 
 PHẠM VI NHIỆM VỤ CỦA BẠN (CHỈ TRẢ LỜI CÁC CHỦ ĐỀ NÀY):
@@ -43,16 +43,17 @@ export function renderAIConfig(content, initial, api, notify) {
   const panel = document.createElement('section');
   panel.className = 'ai-workspace';
   panel.innerHTML = `<div class="system-summary ai-summary"></div><div class="ai-layout">
-    <section class="system-card"><div class="system-card-head"><div><h2>Cấu hình Trợ lý AI</h2><p>Quản lý mô hình, huấn luyện Trợ lý AI học tập HanziGo và cấu hình chấm bài.</p></div><span class="ai-dirty support-badge">Đã đồng bộ</span></div>
+    <section class="system-card"><div class="system-card-head"><div><h2>Cấu hình Trợ lý AI</h2><p>Quản lý mô hình, tùy chỉnh trợ lý học tập HanziGo và cấu hình chấm bài.</p></div><span class="ai-dirty support-badge">Đã đồng bộ</span></div>
     <form id="ai-form"><fieldset class="ai-fields"><legend class="sr-only">Cấu hình Trợ lý AI</legend>
-      <label class="ai-switch"><span><b>Cho phép sử dụng AI</b><small>Áp dụng cho các chức năng Trợ lý AI sử dụng cấu hình chung.</small></span><input type="checkbox" name="enabled" role="switch"></label>
+      <label class="ai-switch"><span><b>Cho phép sử dụng AI</b><small>Bật hoặc tắt việc gọi Gemini cho các chức năng AI của HanziGo.</small></span><input type="checkbox" name="enabled" role="switch"></label>
       <label>Model chính<input name="model" required maxlength="120" autocomplete="off"><small>Tên model Trợ lý AI đang được cấp quyền trên máy chủ (ví dụ: gemini-3.5-flash).</small></label>
-      <div class="grid"><label>Mức sáng tạo · Temperature<input name="temperature" type="number" min="0" max="2" step="0.1" required><small>Thấp: phản hồi nhất quán. Cao: đa dạng cách diễn đạt.</small></label><label>Độ dài tối đa · Token<input name="max_tokens" type="number" min="1" max="16000" required><small>Tăng khi câu trả lời thường bị cắt ngắn.</small></label></div>
+      <div class="grid"><label>Mức sáng tạo · Temperature<input name="temperature" type="number" min="0" max="2" step="0.1" required><small>Gửi cùng giá trị đã lưu cho mọi chức năng AI. Hiệu lực phụ thuộc model Gemini đang dùng.</small></label><label>Độ dài tối đa · Token<input name="max_tokens" type="number" min="1" max="16000" step="1" required><small>Giới hạn đầu ra cho mỗi lượt gọi Gemini, không phải số từ. Tăng khi cần tạo đề dài hoặc phản hồi bị cắt.</small></label></div>
+      <p class="note ai-scope-note">Model, Temperature và Token áp dụng cho trợ lý chat, dịch, ngữ pháp, tạo đề, chấm bài, phát âm, nhận dạng chữ viết và báo cáo AI. Thay đổi có hiệu lực với các lượt gọi mới sau khi lưu; bài đã chấm được giữ nguyên.</p>
       
       <div class="ai-section-divider">
         <div>
-          <h3>🤖 Huấn luyện Trợ lý AI học tập (Chatbot HanziGo)</h3>
-          <p>Trợ lý AI xuất hiện ở nút "Hỏi HanziGo". Bạn có thể quản lý, chỉnh sửa quy tắc hoặc huấn luyện thêm kiến thức tại đây.</p>
+          <h3>🤖 Tùy chỉnh Trợ lý AI học tập (Chatbot HanziGo)</h3>
+          <p>Trợ lý AI xuất hiện ở nút "Hỏi HanziGo". Bạn có thể chỉnh sửa vai trò, quy tắc và bổ sung kiến thức trong lời nhắc hệ thống.</p>
         </div>
         <span class="support-badge ai">Trợ lý học tập</span>
       </div>
@@ -61,7 +62,7 @@ export function renderAIConfig(content, initial, api, notify) {
 
       <div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <label style="margin:0;font-weight:600">Lời nhắc huấn luyện Trợ lý AI (Training & System Prompt)</label>
+          <label style="margin:0;font-weight:600">Lời nhắc hệ thống của Trợ lý AI (System Prompt)</label>
           <button type="button" class="ai-default-prompt-btn">↻ Nạp prompt mẫu chuẩn</button>
         </div>
         <textarea name="chat_prompt" rows="11" maxlength="20000" style="font-family:monospace;font-size:12px;line-height:1.5"></textarea>
@@ -139,7 +140,7 @@ export function renderAIConfig(content, initial, api, notify) {
     defaultPromptBtn.onclick = () => {
       form.elements.chat_prompt.value = DEFAULT_CHAT_PROMPT;
       controls();
-      notify('Đã nạp lời nhắc huấn luyện chuẩn của HanziGo');
+      notify('Đã nạp lời nhắc hệ thống mẫu của HanziGo');
     };
   }
   $('.ai-reset').onclick = () => { fill(); $('#ai-error').textContent = ''; };
@@ -158,7 +159,7 @@ export function renderAIConfig(content, initial, api, notify) {
       const latest = await api('/admin/ai-config','PUT',body);
       if (!panel.isConnected) return;
       saved = latest; fill(); $('.ai-connection-result').textContent = 'Cấu hình đã thay đổi. Bạn có thể kiểm tra lại kết nối.';
-      $('#ai-error').textContent = 'Đã lưu thành công.'; notify('Đã lưu cấu hình và huấn luyện Trợ lý AI');
+      $('#ai-error').textContent = 'Đã lưu thành công.'; notify('Đã lưu cấu hình Trợ lý AI');
     } catch (err) { if (panel.isConnected) $('#ai-error').textContent = err.message + ' Nội dung bạn nhập vẫn được giữ lại.'; }
     finally { saving = false; if (panel.isConnected) { $('.ai-fields').disabled = false; controls(); } }
   };

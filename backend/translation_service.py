@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 from ai_errors import ai_http_error
 from ai_runtime import ResponseCache
+from ai_generation import generation_settings, config_cache_scope
 from services import ai_settings, _post_gemini, _decode_gemini_candidate, record_ai_usage
 
 _cache = ResponseCache()
@@ -17,8 +18,8 @@ def translate_with_ai(text, source, target, user_id, scope):
     start = time.perf_counter()
     settings = ai_settings()  # Enforce enabled/key checks even on a cache hit.
     config_ms = (time.perf_counter() - start) * 1000
-    key_data = ['translation-v1', scope, text, source, target, settings['model'],
-                settings.get('version'), hashlib.sha256(settings['api_key'].encode()).hexdigest()]
+    key_data = ['translation-v2', scope, text, source, target, config_cache_scope(settings),
+                hashlib.sha256(settings['api_key'].encode()).hexdigest()]
     key = hashlib.sha256(json.dumps(key_data, ensure_ascii=False).encode()).hexdigest()
     metrics = {'provider_ms': 0.0, 'attempts': 0}
 
@@ -30,8 +31,7 @@ def translate_with_ai(text, source, target, user_id, scope):
             'contents': [{'role': 'user', 'parts': [{'text': json.dumps(
                 {'text': text, 'source': source, 'target': target}, ensure_ascii=False)}]}],
             'systemInstruction': {'parts': [{'text': prompt}]},
-            'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0.1,
-                'maxOutputTokens': min(8192, max(512, len(text) * 3 + 128)),
+            'generationConfig': {**generation_settings(settings), 'responseMimeType': 'application/json',
                 'responseSchema': {'type': 'object', 'properties': {
                     'translation': {'type': 'string'}}, 'required': ['translation']}},
         }

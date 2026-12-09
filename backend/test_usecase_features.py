@@ -74,7 +74,7 @@ class AccountUseCaseTests(unittest.TestCase):
    assert u_row is not None
    uid=u_row[0]
    c.execute("INSERT INTO results(user_id,kind,content,score,original_score,feedback,graded_by,created_at) VALUES(?,'writing','{}',50,50,'word order','ai',1)",(uid,))
-  with patch('usecase_features.ai_settings',return_value={'model':'test','api_key':'not-a-key'}),patch('usecase_features._post_gemini',return_value=Mock()),patch('usecase_features._decode_gemini_candidate',return_value={'tasks':[{'prompt':'Write a sentence','hint':'Check word order'}]}):
+  with patch('usecase_features.ai_settings',return_value={'model':'test','api_key':'not-a-key','temperature':0.2,'max_tokens':1000}),patch('usecase_features._post_gemini',return_value=Mock()),patch('usecase_features._decode_gemini_candidate',return_value={'tasks':[{'prompt':'Write a sentence','hint':'Check word order'}]}):
    r=self.client.post('/api/me/personalized-practice',headers=self.headers)
   self.assertEqual(r.status_code,200,r.text)
   pid=r.json()['id']

@@ -40,7 +40,7 @@ class ChatExamImageTests(unittest.TestCase):
         with patch('chat_exam_guard.time.time',return_value=time.time()+121):
             self.assertFalse(self.client.get('/api/chat/exam-guard').json()['blocked'])
 
-    @patch('support_chat.ai_settings',return_value={'model':'model-test','api_key':'private'})
+    @patch('support_chat.ai_settings',return_value={'model':'model-test','api_key':'private','temperature':0.2,'max_tokens':1000})
     @patch('support_chat._post_gemini')
     @patch('support_chat._decode_gemini_candidate',return_value={
         'answer':'你好 · nǐ hǎo · xin chào','chinese_topic':True,'needs_admin':False})
@@ -73,7 +73,7 @@ class ChatExamImageTests(unittest.TestCase):
         self.assertIn('chưa sẵn sàng',answer)
         self.assertTrue(handoff)
 
-    @patch('support_chat.ai_settings',return_value={'model':'model-test','api_key':'private'})
+    @patch('support_chat.ai_settings',return_value={'model':'model-test','api_key':'private','temperature':0.2,'max_tokens':1000})
     @patch('support_chat._post_gemini')
     @patch('support_chat._decode_gemini_candidate',return_value={
         'answer':'unrelated image advice','chinese_topic':False,'needs_admin':False})

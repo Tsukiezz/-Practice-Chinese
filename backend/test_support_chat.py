@@ -146,7 +146,7 @@ class SupportChatTest(unittest.TestCase):
         self.assertEqual(len(first)+len(rest),105)
         self.assertEqual(self.send(thread).status_code,429)
 
-    @patch('support_chat.ai_settings', return_value={'model':'model-test','api_key':'private'})
+    @patch('support_chat.ai_settings', return_value={'model':'model-test','api_key':'private','temperature':0.2,'max_tokens':1000})
     @patch('support_chat._post_gemini')
     @patch('support_chat._decode_gemini_candidate')
     def test_provider_routing_requires_valid_booleans(self, decode, post, settings):

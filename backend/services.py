@@ -22,6 +22,7 @@ from database import database, row_to_dict
 from ai_provider import gemini_grade
 from ai_errors import AIProviderError, ai_http_error, provider_error
 from ai_runtime import gemini_http_post, translation_thinking
+from ai_generation import generation_settings, config_cache_scope
 
 
 load_environment()
@@ -88,11 +89,10 @@ def _post_gemini(url: str, headers: dict, json: dict, timeout: float, *, post=No
                         'duration_ms': round((time.monotonic() - started) * 1000, 1),
                     }
                     return response
+                except AIProviderError:
+                    raise
                 except (KeyError, IndexError, TypeError, ValueError):
                     last_error = AIProviderError('invalid_response', 502, 'AI trả kết quả chưa đầy đủ. Vui lòng thử lại.')
-                    config = json.setdefault("generationConfig", {})
-                    current_tokens = int(config.get("maxOutputTokens", 1000))
-                    config["maxOutputTokens"] = min(16000, max(2048, current_tokens * 2))
         except httpx.TransportError:
             logging.getLogger('hanzigo.ai').info('gemini attempt=%d transport_error duration_ms=%.1f',
                 attempt + 1, (time.monotonic() - attempt_started) * 1000)
@@ -106,6 +106,9 @@ def _post_gemini(url: str, headers: dict, json: dict, timeout: float, *, post=No
 
 def _decode_gemini_candidate(response):
     candidate = response.json()["candidates"][0]
+    if candidate.get("finishReason") == "MAX_TOKENS":
+        raise AIProviderError('output_limit', 502,
+            'AI đã chạm giới hạn độ dài phản hồi. Vui lòng giảm nội dung yêu cầu hoặc báo quản trị viên tăng Token trong Cấu hình AI.')
     if candidate.get("finishReason") not in (None, "STOP"):
         raise ValueError("Incomplete Gemini output")
     text = ''.join(part.get('text', '') for part in candidate['content']['parts'] if not part.get('thought'))
@@ -173,8 +176,7 @@ def gemini_provider(settings: dict, content: str):
         json={
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {
-                "temperature": settings["temperature"],
-                "maxOutputTokens": max(4096, settings["max_tokens"]),
+                **generation_settings(settings),
                 "responseMimeType": "application/json",
                 "responseSchema": {
                     "type": "object",
@@ -227,10 +229,7 @@ def gemini_grammar_provider(settings: dict, sentence: str, context: str):
         json={
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {
-                "temperature": min(float(settings["temperature"]), 0.2),
-                # One short sentence does not need the global large token budget.
-                "maxOutputTokens": min(
-                    2048, max(1024, int(settings["max_tokens"]))),
+                **generation_settings(settings),
                 "responseMimeType": "application/json",
                 "responseSchema": {
                     "type": "object",
@@ -329,9 +328,11 @@ def analyze_grammar_with_ai(
         provider: Callable[[dict, str, str], dict[str, Any]] =
         gemini_grammar_provider) -> dict:
     """Return cached grammar feedback or make and log one Gemini API call."""
+    settings = ai_settings()
     cache_input = json.dumps(
         {
             "version": GRAMMAR_CACHE_VERSION,
+            "ai_config": config_cache_scope(settings),
             "sentence": sentence,
             "context": context,
         },
@@ -352,7 +353,6 @@ def analyze_grammar_with_ai(
             # Ignore a corrupt legacy cache row and refresh it from Gemini.
             pass
 
-    settings = ai_settings()
     try:
         result = _validated_grammar_output(
             provider(settings, sentence, context))
@@ -419,9 +419,7 @@ def gemini_essay_provider(settings: dict, prompt: str, rubric: str, text: str):
                 f"Dữ liệu bài viết:\n{untrusted}"
             )}]}],
             "generationConfig": {
-                "temperature": min(float(settings["temperature"]), 0.2),
-                "maxOutputTokens": min(
-                    2048, max(1200, int(settings["max_tokens"]))),
+                **generation_settings(settings),
                 "responseMimeType": "application/json",
                 "responseSchema": {
                     "type": "object",
@@ -514,8 +512,10 @@ def grade_essay_with_ai(
         provider: Callable[[dict, str, str, str], dict[str, Any]] =
         gemini_essay_provider) -> dict:
     """Grade/cache an essay and count only real Gemini provider calls."""
+    settings = ai_settings()
     cache_input = json.dumps({
         "version": ESSAY_CACHE_VERSION,
+        "ai_config": config_cache_scope(settings),
         "prompt": prompt,
         "rubric": rubric,
         "text": text,
@@ -532,7 +532,6 @@ def grade_essay_with_ai(
         except (json.JSONDecodeError, TypeError, ValueError):
             pass
 
-    settings = ai_settings()
     try:
         result = _validated_essay_output(
             provider(settings, prompt, rubric, text))
@@ -575,8 +574,7 @@ def gemini_exam_provider(settings: dict, content: str):
         json={
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {
-                "temperature": settings["temperature"],
-                "maxOutputTokens": max(8192, settings["max_tokens"]),
+                **generation_settings(settings),
                 "responseMimeType": "application/json",
                 "responseSchema": {
                     "type": "object",
@@ -630,8 +628,7 @@ def gemini_capability_provider(settings: dict, content: str):
         json={
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {
-                "temperature": 0.2,
-                "maxOutputTokens": max(4096, settings["max_tokens"]),
+                **generation_settings(settings),
                 "responseMimeType": "application/json",
                 "responseSchema": {
                     "type": "object",
@@ -917,8 +914,7 @@ def gemini_handwriting_recognition_provider(settings: dict, strokes: list[list[d
                 {"inlineData": {"mimeType": "image/png", "data": image}},
             ]}],
             "generationConfig": {
-                "temperature": 0.1,
-                "maxOutputTokens": max(2048, settings["max_tokens"]),
+                **generation_settings(settings),
                 "responseMimeType": "application/json",
                 "responseSchema": {
                     "type": "object",

@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from ai_errors import ai_http_error
+from ai_generation import generation_settings
 from database import database
 from services import _decode_gemini_candidate, _post_gemini, ai_settings, record_ai_usage
 
@@ -492,8 +493,7 @@ def generate_questions_with_gemini(user_id: int, count: int, content_type: str, 
                 "generationConfig": {
                     "responseMimeType": "application/json",
                     "responseSchema": schema,
-                    "temperature": 0.7,
-                    "maxOutputTokens": 8192,
+                    **generation_settings(settings),
                 },
             },
             timeout=30.0,

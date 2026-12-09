@@ -168,7 +168,7 @@ class AdminIntegrationTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(post.call_count, 2)
 
-    def test_gemini_truncated_json_is_regenerated_with_more_tokens(self):
+    def test_gemini_malformed_json_retry_preserves_configured_tokens(self):
         request = httpx.Request("POST", "https://gemini.example.test")
         def candidate(text):
             return httpx.Response(200, request=request, json={
@@ -181,7 +181,7 @@ class AdminIntegrationTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(post.call_count, 2)
         self.assertEqual(payload["generationConfig"]["maxOutputTokens"], 500)
-        self.assertEqual(post.call_args.kwargs["json"]["generationConfig"]["maxOutputTokens"], 2048)
+        self.assertEqual(post.call_args.kwargs["json"]["generationConfig"]["maxOutputTokens"], 500)
 
     def register(self, email, name):
         response = self.client.post("/api/auth/register", json={"email": email, "name": name, "password": "Test-password-123"})

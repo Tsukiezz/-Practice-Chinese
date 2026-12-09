@@ -2,6 +2,7 @@ import json
 import sqlite3
 import sys
 import unittest
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -12,6 +13,8 @@ from fastapi.testclient import TestClient
 
 from main import app, hash_password
 from database import database
+import database as storage
+from seed import seed
 from ai_reading import (
     init_reading_tables,
     load_reading_topics,
@@ -23,9 +26,16 @@ from ai_reading import (
 class TestAiReading(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.old_db = storage.DB_PATH
+        storage.DB_PATH = Path(cls.temp.name) / 'reading-tests.db'
+        seed()
         with database() as conn:
             init_reading_tables(conn)
+            conn.execute("INSERT OR IGNORE INTO vocabulary(hanzi,pinyin,meaning,hsk) VALUES('妈妈','māma','mẹ',1)")
+            conn.execute("INSERT OR IGNORE INTO vocabulary_topics(word_id,topic) SELECT id,'family' FROM vocabulary WHERE hanzi IN ('妈妈','爸爸','家')")
         cls.client = TestClient(app)
+        cls.client.__enter__()
         cls.email = "test_student_reading@example.test"
         cls.password = "ReadingPassword123@"
         with database() as conn:
@@ -40,6 +50,12 @@ class TestAiReading(unittest.TestCase):
         res = cls.client.post("/api/auth/login", json={"email": cls.email, "password": cls.password})
         assert res.status_code == 200, res.text
         cls.student_auth = {"Authorization": f"Bearer {res.json()['token']}"}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.client.__exit__(None, None, None)
+        storage.DB_PATH = cls.old_db
+        cls.temp.cleanup()
 
     def test_reading_topics(self):
         """Verify list of 22 topics is returned."""

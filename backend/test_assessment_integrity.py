@@ -49,7 +49,7 @@ class AssessmentIntegrityTests(unittest.TestCase):
         with patch('ai_reading._post_gemini') as provider:
             self.assertIsNone(evaluate_pronunciation_with_gemini(**args, spoken_text='你好'))
             provider.assert_not_called()
-        settings = {'model': 'test', 'api_key': 'test'}
+        settings = {'model': 'test', 'api_key': 'test', 'temperature': 0.2, 'max_tokens': 1000}
         outputs = [{'assessment_status': 'unavailable', 'accuracy_percent': 90},
                    {'assessment_status': 'assessed', 'accuracy_percent': True},
                    {'assessment_status': 'assessed', 'accuracy_percent': float('nan')},
@@ -91,7 +91,7 @@ class AssessmentIntegrityTests(unittest.TestCase):
         for output in ({'candidates': []}, {'candidates': [{'hanzi': '一', 'confidence': True}]},
                        {'candidates': [{'hanzi': '一', 'confidence': float('nan')}]},
                        {'candidates': [{'hanzi': '一', 'confidence': 101}]}):
-            with patch('services.ai_settings', return_value={'model': 'test', 'api_key': 'test'}), \
+            with patch('services.ai_settings', return_value={'model': 'test', 'api_key': 'test', 'temperature': 0.2, 'max_tokens': 1000}), \
                  patch('services.record_ai_usage'), self.assertRaises(HTTPException) as err:
                 recognize_handwriting_with_ai(self.uid, strokes, provider=lambda *_: output)
             self.assertEqual(err.exception.status_code, 503)

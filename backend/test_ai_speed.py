@@ -119,7 +119,8 @@ class TranslationSpeedTests(unittest.TestCase):
         storage.DB_PATH = Path(self.temp.name) / 'speed.db'
         self.client = TestClient(app)
         self.client.__enter__()
-        self.settings = {'model': 'gemini-3.5-flash', 'api_key': 'test-key', 'version': 1}
+        self.settings = {'model': 'gemini-3.5-flash', 'api_key': 'test-key', 'version': 1,
+                         'temperature': 0.6, 'max_tokens': 733}
         self.cache_patch = patch('translation_service._cache', ResponseCache())
         self.cache_patch.start()
         self.payload = {'text': '我明天还你三本书。', 'source': 'zh', 'target': 'vi'}
@@ -159,7 +160,7 @@ class TranslationSpeedTests(unittest.TestCase):
             settings.side_effect = HTTPException(503, 'AI disabled')
             self.assertEqual(self.client.post('/api/translation/text', json=self.payload).status_code, 503)
 
-    def test_invalid_output_is_not_cached_and_long_text_keeps_output_budget(self):
+    def test_invalid_output_is_not_cached_and_long_text_obeys_admin_budget(self):
         with patch('translation_service.ai_settings', return_value=self.settings), \
              patch('translation_service._post_gemini', side_effect=[candidate(''), candidate('Đúng')]) as post:
             self.assertEqual(self.client.post('/api/translation/text', json=self.payload).status_code, 502)
@@ -169,7 +170,8 @@ class TranslationSpeedTests(unittest.TestCase):
         with patch('translation_service.ai_settings', return_value=self.settings), \
              patch('translation_service._post_gemini', return_value=candidate()) as post:
             self.client.post('/api/translation/text', json={**self.payload, 'text': '我' * 5000})
-            self.assertEqual(post.call_args.kwargs['json']['generationConfig']['maxOutputTokens'], 8192)
+            self.assertEqual(post.call_args.kwargs['json']['generationConfig']['maxOutputTokens'], 733)
+            self.assertEqual(post.call_args.kwargs['json']['generationConfig']['temperature'], 0.6)
 
     def test_user_direction_and_rotation_scopes_do_not_share_results(self):
         from translation_service import translate_with_ai

@@ -267,7 +267,7 @@ class PremiumBenefitsTest(unittest.TestCase):
 
     def test_release_knowledge_appends_even_when_admin_has_custom_prompt(self):
         with patch('support_chat.get_chat_ai_config', return_value=('Custom tutor prompt', 'Decline', True)), \
-             patch('support_chat.ai_settings', return_value={'model': 'test-model', 'api_key': 'test-only'}), \
+             patch('support_chat.ai_settings', return_value={'model': 'test-model', 'api_key': 'test-only', 'temperature': 0.2, 'max_tokens': 1000}), \
              patch('support_chat._post_gemini') as post, \
              patch('support_chat._decode_gemini_candidate', return_value={'answer': 'Thông tin Premium', 'chinese_topic': True, 'needs_admin': False}):
             generate_reply([{'role': 'user', 'content': 'Premium có gì?'}])
