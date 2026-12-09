@@ -9,11 +9,12 @@
     button,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:10px 14px;background:var(--chat-accent,#17634e);color:white}
     button:disabled{opacity:.55;cursor:default}button:focus-visible,textarea:focus-visible{outline:3px solid #e2ac43;outline-offset:2px}
     #launch{box-shadow:0 4px 20px #0003}#panel{width:min(380px,calc(100vw - 24px));height:min(540px,calc(100dvh - 130px));background:var(--chat-surface,#fff);border:1px solid var(--chat-border,#cee0d8);border-radius:18px;box-shadow:0 12px 45px #0003;display:flex;flex-direction:column;overflow:hidden}
+    @media(max-width:600px){#launch{width:48px;height:48px;padding:0;border-radius:50%;font-size:21px}#launch .launch-label{display:none}}
     [hidden]{display:none!important}header{display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--chat-accent,#17634e);color:white}header small{display:block;margin-top:4px;font-size:11px}header button{font-size:20px}
     #messages{flex:1;overflow:auto;padding:12px;background:var(--chat-background,#f2f7f4)}.message{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 12px;border-radius:12px;background:var(--chat-surface,#fff);margin-bottom:10px;line-height:1.55}.user{background:var(--chat-bubble,#dcefe4);margin-left:26px}.admin{border:1px solid #bc9741}.label{font-size:11px;font-weight:700;display:block;margin-bottom:4px;color:var(--chat-muted,#487265)}
     #status{font-size:12px;padding:8px 12px;min-height:30px}form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--chat-border,#dce7e0)}textarea{color:var(--chat-text,#173c33);background:var(--chat-surface,#fff);flex:1;min-width:0;resize:none;border:1px solid var(--chat-border,#bfd3c7);border-radius:10px;padding:10px}#retry{margin:0 10px 6px}
   </style>
-  <button id="launch" aria-expanded="false" aria-controls="panel">💬 Hỏi HanziGo</button>
+  <button id="launch" aria-label="Hỏi HanziGo" title="Hỏi HanziGo" aria-expanded="false" aria-controls="panel">💬<span class="launch-label"> Hỏi HanziGo</span></button>
   <section id="panel" role="region" aria-label="Trò chuyện với HanziGo" hidden>
     <header><div><b>HanziGo · Trợ lý học tập</b><small>AI chuyên biệt tiếng Trung · Quản trị viên hỗ trợ thêm</small></div><button id="close" aria-label="Đóng trò chuyện">×</button></header>
     <div id="welcome" style="flex:1;display:grid;place-items:center"><button id="start">Tôi cần hỗ trợ</button></div>

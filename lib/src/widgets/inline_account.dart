@@ -35,6 +35,8 @@ class _InlineAccountState extends State<InlineAccount>
       _confirm = TextEditingController();
   late final http.Client _client = widget.client ?? http.Client();
   bool _loading = false, _loaded = false, _busy = false;
+  final _visiblePasswords = <TextEditingController>{};
+  bool _saved = false;
   String _email = '', _avatar = '', _message = '';
 
   @override
@@ -111,6 +113,7 @@ class _InlineAccountState extends State<InlineAccount>
     setState(() {
       _busy = true;
       _message = '';
+      _saved = false;
     });
     try {
       if (password) {
@@ -130,7 +133,10 @@ class _InlineAccountState extends State<InlineAccount>
           'weekly_goal': int.parse(_weekly.text),
         });
         if (!mounted) return;
-        setState(() => _message = 'Đã lưu thông tin cá nhân.');
+        setState(() {
+          _message = 'Đã lưu thông tin cá nhân.';
+          _saved = true;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Đã lưu thông tin cá nhân.')));
         widget.onSaved?.call();
@@ -149,11 +155,43 @@ class _InlineAccountState extends State<InlineAccount>
         child: TextFormField(
           controller: controller,
           enabled: !_busy,
-          obscureText: password,
+          obscureText: password && !_visiblePasswords.contains(controller),
           maxLength: max,
-          keyboardType: goal != null ? TextInputType.number : null,
+          keyboardType: goal != null
+              ? TextInputType.number
+              : controller == _phone
+                  ? TextInputType.phone
+                  : TextInputType.text,
+          textCapitalization: controller == _name
+              ? TextCapitalization.words
+              : TextCapitalization.none,
           decoration: InputDecoration(
-              labelText: label, border: const OutlineInputBorder()),
+            labelText: label,
+            counterText: '',
+            prefixIcon: goal != null
+                ? const Icon(Icons.flag_outlined)
+                : Icon(password
+                    ? Icons.lock_outline_rounded
+                    : controller == _phone
+                        ? Icons.phone_outlined
+                        : Icons.person_outline_rounded),
+            suffixIcon: password
+                ? IconButton(
+                    tooltip: _visiblePasswords.contains(controller)
+                        ? 'Ẩn mật khẩu'
+                        : 'Hiện mật khẩu',
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() {
+                              if (!_visiblePasswords.remove(controller))
+                                _visiblePasswords.add(controller);
+                            }),
+                    icon: Icon(_visiblePasswords.contains(controller)
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined),
+                  )
+                : null,
+          ),
           validator: (v) {
             final value = v ?? '';
             if (controller == _name && value.trim().isEmpty) {
@@ -184,19 +222,45 @@ class _InlineAccountState extends State<InlineAccount>
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: ExpansionTile(
         maintainState: true,
-        leading: const Icon(Icons.manage_accounts_outlined),
-        title: const Text('Thông tin cá nhân'),
+        leading: CircleAvatar(
+          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+          foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+          child: const Icon(Icons.manage_accounts_outlined),
+        ),
+        title: const Text('Thông tin cá nhân',
+            style: TextStyle(fontWeight: FontWeight.w700)),
         subtitle: const Text('Đổi tên, ảnh đại diện và mật khẩu'),
         onExpansionChanged: (open) {
           if (open) _load();
         },
-        childrenPadding: const EdgeInsets.all(16),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
         children: [
           if (_loading) const LinearProgressIndicator(),
           if (_message.isNotEmpty)
-            Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(_message, key: const Key('account-message'))),
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _saved
+                    ? Theme.of(context).colorScheme.secondaryContainer
+                    : Theme.of(context).colorScheme.errorContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _message,
+                    key: const Key('account-message'),
+                    style: TextStyle(
+                        color: _saved
+                            ? Theme.of(context).colorScheme.onSecondaryContainer
+                            : Theme.of(context).colorScheme.onErrorContainer),
+                  )),
+            ),
           if (!_loaded && !_loading)
             TextButton(onPressed: _load, child: const Text('Tải thông tin')),
           if (_loaded) ...[
@@ -205,50 +269,86 @@ class _InlineAccountState extends State<InlineAccount>
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(_email),
+                      Text('Ảnh đại diện',
+                          style: Theme.of(context).textTheme.titleSmall),
                       const SizedBox(height: 12),
-                      if (_avatar.isNotEmpty)
-                        Center(
-                            child: ClipOval(
-                                child: _avatar.startsWith('data:')
-                                    ? Image.memory(
-                                        base64Decode(_avatar.split(',').last),
-                                        width: 72,
-                                        height: 72,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) =>
-                                            const Icon(Icons.person))
-                                    : Image.network(_avatar,
-                                        width: 72,
-                                        height: 72,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) =>
-                                            const Icon(Icons.person)))),
-                      Wrap(spacing: 8, children: [
-                        TextButton.icon(
-                            onPressed: _busy
-                                ? null
-                                : () async {
-                                    try {
-                                      final image = await pickAccountAvatar();
-                                      if (mounted && image != null) {
-                                        setState(() => _avatar = image);
-                                      }
-                                    } catch (_) {
-                                      if (mounted) {
-                                        setState(() => _message =
-                                            'Chọn ảnh PNG, JPEG hoặc WebP tối đa 5MB.');
-                                      }
-                                    }
-                                  },
-                            icon: const Icon(Icons.photo_outlined),
-                            label: const Text('Chọn ảnh')),
-                        TextButton(
-                            onPressed: _busy
-                                ? null
-                                : () => setState(() => _avatar = ''),
-                            child: const Text('Xóa ảnh')),
-                      ]),
+                      Row(
+                        children: [
+                          if (_avatar.isEmpty)
+                            CircleAvatar(
+                              radius: 32,
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .primaryContainer,
+                              child: const Icon(Icons.person_outline_rounded,
+                                  size: 30),
+                            )
+                          else
+                            SizedBox(
+                                width: 64,
+                                height: 64,
+                                child: Center(
+                                    child: ClipOval(
+                                        child: _avatar.startsWith('data:')
+                                            ? Image.memory(
+                                                base64Decode(
+                                                    _avatar.split(',').last),
+                                                width: 72,
+                                                height: 72,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (_, __, ___) =>
+                                                    const Icon(Icons.person))
+                                            : Image.network(_avatar,
+                                                width: 72,
+                                                height: 72,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (_, __, ___) =>
+                                                    const Icon(
+                                                        Icons.person))))),
+                          const SizedBox(width: 8),
+                          Expanded(
+                              child: Wrap(spacing: 4, children: [
+                            TextButton.icon(
+                                onPressed: _busy
+                                    ? null
+                                    : () async {
+                                        try {
+                                          final image =
+                                              await pickAccountAvatar();
+                                          if (mounted && image != null) {
+                                            setState(() => _avatar = image);
+                                          }
+                                        } catch (_) {
+                                          if (mounted) {
+                                            setState(() => _message =
+                                                'Chọn ảnh PNG, JPEG hoặc WebP tối đa 5MB.');
+                                          }
+                                        }
+                                      },
+                                icon: const Icon(Icons.photo_outlined),
+                                label: const Text('Chọn ảnh')),
+                            TextButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () => setState(() => _avatar = ''),
+                                child: const Text('Xóa ảnh')),
+                          ])),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      Text('Thông tin liên hệ',
+                          style: Theme.of(context).textTheme.titleSmall),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        initialValue: _email,
+                        readOnly: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Email',
+                          prefixIcon: Icon(Icons.alternate_email),
+                          suffixIcon: Icon(Icons.lock_outline, size: 18),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
                       _field(_name, 'Họ tên', max: 120),
                       _field(_phone, 'Số điện thoại', max: 25),
                       TextFormField(
@@ -256,7 +356,8 @@ class _InlineAccountState extends State<InlineAccount>
                           readOnly: true,
                           decoration: InputDecoration(
                               labelText: 'Ngày sinh',
-                              border: const OutlineInputBorder(),
+                              prefixIcon:
+                                  const Icon(Icons.calendar_today_outlined),
                               suffixIcon: IconButton(
                                   onPressed:
                                       _busy ? null : () => _birth.clear(),
@@ -277,29 +378,53 @@ class _InlineAccountState extends State<InlineAccount>
                                         date.toIso8601String().split('T').first;
                                   }
                                 }),
-                      const SizedBox(height: 12),
-                      _field(_daily, 'Mục tiêu bài mỗi ngày', goal: 50),
-                      _field(_weekly, 'Mục tiêu bài mỗi tuần', goal: 350),
-                      FilledButton(
+                      const SizedBox(height: 22),
+                      Text('Mục tiêu học tập',
+                          style: Theme.of(context).textTheme.titleSmall),
+                      const SizedBox(height: 4),
+                      Text('Số bài bạn muốn hoàn thành.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          )),
+                      const SizedBox(height: 14),
+                      Row(children: [
+                        Expanded(child: _field(_daily, 'Bài / ngày', goal: 50)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                            child: _field(_weekly, 'Bài / tuần', goal: 350)),
+                      ]),
+                      const SizedBox(height: 8),
+                      FilledButton.icon(
                           onPressed: _busy ? null : _save,
-                          child: Text(_busy ? 'Đang lưu…' : 'Lưu thay đổi')),
+                          icon: const Icon(Icons.check_rounded),
+                          label: Text(_busy ? 'Đang lưu…' : 'Lưu thay đổi')),
                     ])),
-            ExpansionTile(title: const Text('Đổi mật khẩu'), children: [
-              const Text(
-                  'Sau khi đổi mật khẩu, bạn cần đăng nhập lại trên các thiết bị.'),
-              const SizedBox(height: 12),
-              Form(
-                  key: _passwordForm,
-                  child: Column(children: [
-                    _field(_old, 'Mật khẩu cũ', password: true, max: 128),
-                    _field(_new, 'Mật khẩu mới', password: true, max: 128),
-                    _field(_confirm, 'Nhập lại mật khẩu mới',
-                        password: true, max: 128),
-                    FilledButton(
-                        onPressed: _busy ? null : () => _save(password: true),
-                        child: const Text('Lưu mật khẩu')),
-                  ])),
-            ]),
+            const SizedBox(height: 14),
+            ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                leading: const Icon(Icons.lock_outline_rounded),
+                title: const Text('Đổi mật khẩu'),
+                shape: const Border(),
+                collapsedShape: const Border(),
+                children: [
+                  const Text(
+                      'Sau khi đổi mật khẩu, bạn cần đăng nhập lại trên các thiết bị.'),
+                  const SizedBox(height: 12),
+                  Form(
+                      key: _passwordForm,
+                      child: Column(children: [
+                        _field(_old, 'Mật khẩu cũ', password: true, max: 128),
+                        _field(_new, 'Mật khẩu mới', password: true, max: 128),
+                        _field(_confirm, 'Nhập lại mật khẩu mới',
+                            password: true, max: 128),
+                        FilledButton(
+                            onPressed:
+                                _busy ? null : () => _save(password: true),
+                            child: const Text('Lưu mật khẩu')),
+                      ])),
+                ]),
           ],
         ],
       ),

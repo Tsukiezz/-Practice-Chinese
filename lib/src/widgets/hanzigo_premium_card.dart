@@ -61,13 +61,13 @@ class HanziGoPremiumCard extends StatelessWidget {
           end: Alignment.bottomRight,
         ),
         border: Border.all(
-          color: _isVip ? const Color(0xFFFFD700) : const Color(0xFFE5C158),
-          width: 1.5,
+          color: _isVip ? const Color(0xFFC8AB62) : const Color(0xFFE5D9BA),
+          width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFFFD700).withValues(alpha: _isVip ? 0.2 : 0.1),
-            blurRadius: 16,
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 14,
             offset: const Offset(0, 4),
           ),
         ],
@@ -86,34 +86,35 @@ class HanziGoPremiumCard extends StatelessWidget {
                     color: const Color(0xFFFFD700).withValues(alpha: 0.2),
                     shape: BoxShape.circle,
                   ),
-                  child: const Text('👑', style: TextStyle(fontSize: 24)),
+                  child: Icon(Icons.workspace_premium_outlined, color: _isVip
+                      ? const Color(0xFFE4CD8D) : const Color(0xFF947331), size: 24),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      Wrap(
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 3),
                             decoration: BoxDecoration(
                               color: _isVip
-                                  ? const Color(0xFFFFD700)
-                                  : const Color(0xFF8FA69C),
+                                  ? const Color(0xFFE4CD8D)
+                                  : const Color(0xFFE8E3D2),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
                               _isVip
-                                  ? '👑 HỘI VIÊN HANZI GO PREMIUM'
+                                  ? 'HANZIGO PREMIUM'
                                   : 'HỘI VIÊN THƯỜNG',
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w900,
                                 color: _isVip
                                     ? const Color(0xFF153E35)
-                                    : Colors.white,
+                                    : const Color(0xFF665B3F),
                                 letterSpacing: 0.5,
                               ),
                             ),
@@ -142,7 +143,7 @@ class HanziGoPremiumCard extends StatelessWidget {
                           fontSize: 12.5,
                           height: 1.4,
                           color: _isVip
-                              ? const Color(0xFFFFD700)
+                              ? const Color(0xFFE4CD8D)
                               : (isDark
                                   ? const Color(0xFFD4BDB0)
                                   : const Color(0xFF6B5843)),
@@ -161,7 +162,7 @@ class HanziGoPremiumCard extends StatelessWidget {
                   flex: 3,
                   child: FilledButton.icon(
                     onPressed: () => _openVipSubscribeDialog(context),
-                    icon: const Text('👑', style: TextStyle(fontSize: 16)),
+                    icon: const Icon(Icons.workspace_premium_outlined, size: 17, color: Color(0xFF153E35)),
                     label: Text(
                       _isVip ? 'Gia hạn gói VIP' : 'Đăng ký Hội viên VIP',
                       style: const TextStyle(
@@ -171,7 +172,7 @@ class HanziGoPremiumCard extends StatelessWidget {
                       ),
                     ),
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFFFD700),
+                      backgroundColor: const Color(0xFFE4CD8D),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),

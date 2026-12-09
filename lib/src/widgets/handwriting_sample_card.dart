@@ -114,38 +114,42 @@ class _HandwritingSampleCardState extends State<HandwritingSampleCard>
         onTap: widget.onPractice,
         child: Padding(
           padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Text('Mẫu chữ viết',
-                  style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 8),
-              const Text('Xem từng nét, tự tay viết chữ Hán.'),
-              const SizedBox(height: 16),
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 240),
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: Semantics(
-                      label: 'Mẫu chữ 你, 7 nét, tự động vẽ lặp lại',
-                      child: CustomPaint(
-                        painter: StrokeOrderPainter(
-                            _animation, colors, _sampleStrokes),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Luyện viết tay', style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: 8),
+                    Text('你  nǐ\nBạn, 7 nét', style: TextStyle(
+                      height: 1.6, color: colors.onSurfaceVariant, fontSize: 13)),
+                    const SizedBox(height: 14),
+                    FilledButton(
+                      onPressed: widget.onPractice,
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        minimumSize: const Size(0, 44),
                       ),
+                      child: const Text('Luyện viết chữ này', textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 14),
+              SizedBox(
+                width: MediaQuery.sizeOf(context).width < 360 ? 94 : 118,
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: Semantics(
+                    label: 'Mẫu chữ 你, 7 nét, tự động vẽ lặp lại',
+                    child: CustomPaint(
+                      painter: StrokeOrderPainter(_animation, colors, _sampleStrokes),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              const Center(child: Text('你 · nǐ · Bạn · 7 nét')),
-              const SizedBox(height: 12),
-              Center(
-                  child: FilledButton.icon(
-                onPressed: widget.onPractice,
-                icon: const Icon(Icons.draw_rounded),
-                label: const Text('Luyện viết chữ này'),
-              )),
             ],
           ),
         ),

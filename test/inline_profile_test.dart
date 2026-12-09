@@ -71,6 +71,7 @@ void main() {
     await tester.enterText(
         find.widgetWithText(TextFormField, 'Họ tên'), 'Unsaved');
     await tester.ensureVisible(find.text('Lưu thay đổi'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Lưu thay đổi'));
     await tester.pumpAndSettle();
     expect(find.text('Unsaved'), findsOneWidget);

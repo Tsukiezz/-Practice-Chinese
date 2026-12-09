@@ -1,3 +1,4 @@
+import 'widgets/learner_navigation.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -336,7 +337,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               const BrandLogo(size: 80),
               const SizedBox(height: 16),
               Text(
-                'HanziGo · Hán Ngữ Xanh',
+                'HanziGo',
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -422,11 +423,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'HanziGo · Hán Ngữ Xanh',
+                              'HanziGo',
                               overflow: TextOverflow.ellipsis,
                               maxLines: 1,
                               style: TextStyle(
-                                fontSize: 15,
+                                fontSize: 21,
                                 fontWeight: FontWeight.w800,
                                 color: Theme.of(context).colorScheme.primary,
                                 letterSpacing: 0.2,
@@ -446,7 +447,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      if (_authenticated)
+                      if (_authenticated && MediaQuery.sizeOf(context).width >= 440)
                         HeaderStreak(key: ValueKey(_authService.currentUser?.id), service: _studentService, refreshKey: _index),
                       ValueListenableBuilder<ThemeMode>(
                         valueListenable: ThemeManager.themeMode,
@@ -477,6 +478,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 _buildHeaderAvatar(_authService.currentUser!),
+                                if (MediaQuery.sizeOf(context).width >= 440) ...[
                                 const SizedBox(width: 6),
                                 ConstrainedBox(
                                   constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width < 480 ? 60 : 120),
@@ -490,6 +492,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                                     ),
                                   ),
                                 ),
+                                ],
                               ],
                             ),
                           ),
@@ -573,46 +576,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               ),
             ],
           ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _index,
-            onDestinationSelected: (value) => _navigateToTab(value),
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
-                label: 'Trang chủ',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.menu_book_outlined),
-                selectedIcon: Icon(Icons.menu_book_rounded),
-                label: 'Bài học',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.headphones_outlined),
-                selectedIcon: Icon(Icons.headphones_rounded),
-                label: 'Nghe',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.psychology_outlined),
-                selectedIcon: Icon(Icons.psychology_rounded),
-                label: 'Đọc',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.draw_outlined),
-                selectedIcon: Icon(Icons.draw_rounded),
-                label: 'Viết tay',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.assignment_turned_in_outlined),
-                selectedIcon: Icon(Icons.assignment_turned_in_rounded),
-                label: 'Kiểm tra',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_outline_rounded),
-                selectedIcon: Icon(Icons.person_rounded),
-                label: 'Cá nhân',
-              ),
-            ],
+          bottomNavigationBar: LearnerNavigation(
+            index: _index,
+            onSelected: _navigateToTab,
           ),
         ),
       ),

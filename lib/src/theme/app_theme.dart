@@ -153,8 +153,8 @@ class AppTheme {
 
   static const red = Color(0xFFDC554F);
   static const ink = Color(0xFF24332E);
-  static const cream = Color(0xFFF5F7F4);
-  static const jade = Color(0xFF397765);
+  static const cream = Color(0xFFF4F6F0);
+  static const jade = Color(0xFF245D45);
   static const orange = Color(0xFFE98151);
 
   static ThemeData get light {
@@ -169,6 +169,8 @@ class AppTheme {
         primary: jade,
         secondary: red,
         surface: cream,
+        surfaceContainerLowest: Colors.white,
+        outlineVariant: const Color(0xFFDAE4D7),
         onSurface: ink,
       ),
       scaffoldBackgroundColor: cream,
@@ -205,9 +207,9 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 72,
+        height: 70,
         backgroundColor: Colors.white,
-        indicatorColor: jade.withValues(alpha: .14),
+        indicatorColor: const Color(0xFFDCEBC8),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             fontSize: 11,
@@ -224,8 +226,8 @@ class AppTheme {
         color: Colors.white,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xFFF0E8DE)),
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0xFFE2E9DE)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

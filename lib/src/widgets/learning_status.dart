@@ -33,7 +33,7 @@ class _VietnamGreetingState extends State<VietnamGreeting> {
     final time = vietnamTime(_now);
     String two(int n) => n.toString().padLeft(2, '0');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(vietnamGreeting(_now, widget.name), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+      Text(vietnamGreeting(_now, widget.name), style: const TextStyle(fontSize: 22, height: 1.3, letterSpacing: -.5, fontWeight: FontWeight.w800)),
       const SizedBox(height: 6),
       Text('${two(time.hour)}:${two(time.minute)}:${two(time.second)} · ${two(time.day)}/${two(time.month)}/${time.year} · Giờ Việt Nam',
         style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),

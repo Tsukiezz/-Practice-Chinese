@@ -96,7 +96,7 @@ class ScreenHeader extends StatelessWidget {
                   title,
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.onSurface,
-                    fontSize: 26,
+                    fontSize: 24,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.5,
                     decoration: TextDecoration.none,

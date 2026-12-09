@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
-import '../widgets/brand_logo.dart';
+import '../theme/app_theme.dart';
 import '../widgets/handwriting_sample_card.dart';
 import '../widgets/hanzigo_premium_card.dart';
 import '../widgets/learning_status.dart';
-
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -38,245 +37,192 @@ class HomeScreen extends StatelessWidget {
       onOpenAiExam;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 840),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
-          children: [
-            Row(
-              children: [
-                const BrandLogo(size: 48),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'HANZIGO · KHÔNG GIAN HỌC TẬP',
-                        style: TextStyle(
-                          fontSize: 11,
-                          letterSpacing: 1.2,
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      VietnamGreeting(name: userName),
-                    ],
-                  ),
-                ),
-                IconButton.filledTonal(
-                  onPressed: onOpenProfile,
-                  tooltip: 'Tài khoản của tôi',
-                  icon: const Icon(Icons.person_outline_rounded),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            if (apiBaseUrl != null && apiBaseUrl!.isNotEmpty)
-              HanziGoPremiumCard(
-                user: user,
-                token: token,
-                apiBaseUrl: apiBaseUrl!,
-                onUserUpdated: onRefreshUser,
-                margin: const EdgeInsets.only(bottom: 22),
-              ),
-            Container(
-              padding: const EdgeInsets.all(24),
-
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Theme.of(context).colorScheme.primary, Theme.of(context).colorScheme.primary.withValues(alpha: .92)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(28),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '学 / HỌC THEO NHỊP CỦA BẠN',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'Một chút mỗi ngày.\nTự tin hơn mỗi bước.',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onPrimary,
-                      fontSize: 28,
-                      height: 1.2,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Chọn một bài học nhỏ và bắt đầu hành trình tiếng Trung hôm nay.',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onPrimary,
-                      fontSize: 15,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton.icon(
-                    onPressed: onOpenLessons,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.surface,
-                      foregroundColor: Theme.of(context).colorScheme.onSurface,
-                    ),
-                    icon: const Icon(Icons.arrow_forward_rounded),
-                    label: Text('Bắt đầu học'),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            HandwritingSampleCard(
-              active: active,
-              onPractice: onOpenHandwritingSample ?? onOpenDictionary,
-            ),
-            const SizedBox(height: 28),
-            Text(
-              'Hôm nay bạn muốn học gì?',
-              style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.w800,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Chạm để bắt đầu, học từng bước vừa sức.',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                height: 1.5,
-              ),
-            ),
-
-            const SizedBox(height: 16),
-            _card(
-              context,
-              'Bài học',
-              'Khám phá kiến thức và luyện viết',
-              Icons.menu_book_rounded,
-              const Color(0xFFE3EEE8),
-              onOpenLessons,
-            ),
-            _card(
-              context,
-              'Luyện nghe',
-              'Nghe hội thoại, hiểu từng câu',
-              Icons.headphones_rounded,
-              const Color(0xFFF3E9D5),
-              onOpenListening,
-            ),
-            _card(
-              context,
-              'Luyện đọc phát âm AI',
-              'Đọc qua micro, HSK 1–6 & chủ đề, AI chấm và sửa lỗi',
-              Icons.record_voice_over_rounded,
-              const Color(0xFFE4EAF6),
-              onOpenReading,
-            ),
-            _card(
-              context,
-              'Viết tay',
-              'Luyện nét chữ Hán · tra từ khi cần',
-              Icons.draw_rounded,
-              const Color(0xFFF3E3DE),
-              onOpenDictionary,
-            ),
-            _card(
-              context,
-              'Kiểm tra AI',
-              'Tạo đề thi tùy chọn, làm bài đếm ngược và AI chấm sửa',
-              Icons.assignment_turned_in_rounded,
-              const Color(0xFFE8F0EC),
-              onOpenAiExam,
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: onOpenProfile,
-              icon: const Icon(Icons.insights_rounded),
-              label: const Text('Xem tiến trình của tôi'),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final shortcuts = [
+      (
+        'Bài học',
+        'Theo cấp độ HSK',
+        Icons.menu_book_rounded,
+        const Color(0xFFDEF0DC),
+        onOpenLessons
       ),
-    ),
-  );
-
-  Widget _card(
-    BuildContext context,
-    String title,
-    String subtitle,
-    IconData icon,
-    Color color,
-    VoidCallback? onTap,
-  ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(22),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              border: isDark ? Border.all(color: const Color(0xFF283B34)) : null,
-            ),
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(13),
-                  decoration: BoxDecoration(
-                    color: isDark ? color.withOpacity(0.18) : color,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(icon, color: Theme.of(context).colorScheme.primary),
+      (
+        'Luyện nghe',
+        'Nghe và hiểu hội thoại',
+        Icons.headphones_rounded,
+        const Color(0xFFFFEDCF),
+        onOpenListening
+      ),
+      (
+        'Luyện đọc phát âm AI',
+        'Đọc và nhận phản hồi',
+        Icons.record_voice_over_rounded,
+        const Color(0xFFE4E9FD),
+        onOpenReading
+      ),
+      (
+        'Viết tay',
+        'Tra chữ và luyện nét',
+        Icons.draw_rounded,
+        const Color(0xFFFBE5D9),
+        onOpenDictionary
+      ),
+      (
+        'Kiểm tra AI',
+        'Tạo đề theo kỹ năng',
+        Icons.fact_check_rounded,
+        const Color(0xFFDFEFEB),
+        onOpenAiExam
+      ),
+      (
+        'Tiến độ học tập',
+        'Xem kết quả của bạn',
+        Icons.insights_rounded,
+        const Color(0xFFF0E6F5),
+        onOpenProfile
+      ),
+    ];
+    return SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 840),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+            children: [
+              VietnamGreeting(name: userName),
+              const SizedBox(height: 22),
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  gradient: AppTheme.bannerGradient(context),
+                  borderRadius: BorderRadius.circular(26),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: Theme.of(context).colorScheme.onSurface,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Học theo cấp HSK',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 24,
+                                height: 1.2,
+                                fontWeight: FontWeight.w800,
+                              )),
+                          const SizedBox(height: 10),
+                          const Text(
+                              'Từ vựng, mẫu câu và bài tập\ncho từng cấp độ.',
+                              style: TextStyle(
+                                  color: Color(0xFFD8E9DD),
+                                  fontSize: 14,
+                                  height: 1.5)),
+                          const SizedBox(height: 18),
+                          FilledButton.icon(
+                            onPressed: onOpenLessons,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFFDCECBA),
+                              foregroundColor: const Color(0xFF173C2D),
+                              minimumSize: const Size(0, 46),
+                            ),
+                            icon: const Icon(Icons.arrow_forward_rounded,
+                                size: 18),
+                            label: const Text('Bắt đầu học'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const ExcludeSemantics(
+                      child: Text('学',
+                          style: TextStyle(
+                            fontSize: 78,
+                            height: 1,
+                            color: Color(0xFFAAC8AB),
+                            fontWeight: FontWeight.w500,
+                          )),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 22),
+              HandwritingSampleCard(
+                active: active,
+                onPractice: onOpenHandwritingSample ?? onOpenDictionary,
+              ),
+              const SizedBox(height: 28),
+              Text('Luyện kỹ năng',
+                  style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 14),
+              LayoutBuilder(builder: (context, constraints) {
+                final columns = constraints.maxWidth >= 650 ? 3 : 2;
+                final width =
+                    (constraints.maxWidth - 12 * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final (title, subtitle, icon, tint, action)
+                        in shortcuts)
+                      SizedBox(
+                        width: width,
+                        child: Material(
+                          color: colors.surfaceContainerLowest,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(22),
+                            side: BorderSide(
+                                color: colors.outlineVariant
+                                    .withValues(alpha: .55)),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: action,
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                        color: tint,
+                                        borderRadius:
+                                            BorderRadius.circular(14)),
+                                    child: Icon(icon,
+                                        color: const Color(0xFF254E3D),
+                                        size: 23),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(title,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 16)),
+                                  const SizedBox(height: 5),
+                                  Text(subtitle,
+                                      style: TextStyle(
+                                          color: colors.onSurfaceVariant,
+                                          fontSize: 12,
+                                          height: 1.4)),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 13,
-                          height: 1.4,
-                        ),
-                      ),
-
-                    ],
-                  ),
+                  ],
+                );
+              }),
+              const SizedBox(height: 24),
+              if (apiBaseUrl?.isNotEmpty == true)
+                HanziGoPremiumCard(
+                  user: user,
+                  token: token,
+                  apiBaseUrl: apiBaseUrl!,
+                  onUserUpdated: onRefreshUser,
+                  margin: EdgeInsets.zero,
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ],
-            ),
+            ],
           ),
         ),
       ),

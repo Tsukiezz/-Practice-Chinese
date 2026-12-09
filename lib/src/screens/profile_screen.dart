@@ -55,7 +55,10 @@ class ProfileScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       body: SafeArea(
-        child: ListView(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 840),
+            child: ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             ScreenHeader(
@@ -93,10 +96,21 @@ class ProfileScreen extends StatelessWidget {
               },
             ),
           ),
-          _ProfileOverview(
-            service: studentService,
-            name: user?.name ?? 'Học viên',
-            email: user?.email ?? '',
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: _ProfileOverview(
+              service: studentService,
+              name: user?.name ?? 'Học viên',
+              email: user?.email ?? '',
+              avatar: user?.avatar ?? '',
+              accountEditor: token != null && apiBaseUrl != null
+                  ? InlineAccount(
+                      key: ValueKey('account-${user?.id}'),
+                      baseUrl: apiBaseUrl!, token: token!,
+                      onSaved: onRefreshUser, onPasswordChanged: onLogout,
+                    )
+                  : null,
+            ),
           ),
           if (apiBaseUrl != null)
             HanziGoPremiumCard(
@@ -104,12 +118,6 @@ class ProfileScreen extends StatelessWidget {
               token: token,
               apiBaseUrl: apiBaseUrl!,
               onUserUpdated: onRefreshUser,
-            ),
-          if (token != null && apiBaseUrl != null)
-            InlineAccount(
-              key: ValueKey('account-${user?.id}'),
-              baseUrl: apiBaseUrl!, token: token!,
-              onSaved: onRefreshUser, onPasswordChanged: onLogout,
             ),
           if (kIsWeb) const InlineInstall(),
           if (onOpenAdmin != null)
@@ -454,6 +462,8 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 14),
         ],
       ),
+          ),
+        ),
     ),
   );
 }
@@ -495,11 +505,15 @@ class _ProfileOverview extends StatefulWidget {
     required this.service,
     required this.name,
     required this.email,
+    required this.avatar,
+    this.accountEditor,
   });
 
   final StudentService? service;
   final String name;
   final String email;
+  final String avatar;
+  final Widget? accountEditor;
 
   @override
   State<_ProfileOverview> createState() => _ProfileOverviewState();
@@ -513,7 +527,16 @@ class _ProfileOverviewState extends State<_ProfileOverview> {
   void initState() {
     super.initState();
     _future = _loadDashboard();
-    _avatar = widget.service?.fetchAvatar();
+    _avatar = widget.avatar.isNotEmpty
+        ? Future.value(widget.avatar) : widget.service?.fetchAvatar();
+  }
+
+  @override
+  void didUpdateWidget(_ProfileOverview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.avatar != oldWidget.avatar) {
+      _avatar = Future.value(widget.avatar);
+    }
   }
 
   void _retry() => setState(() {
@@ -540,18 +563,19 @@ class _ProfileOverviewState extends State<_ProfileOverview> {
             try { image = MemoryImage(base64Decode(avatar.split(',').last)); }
             on FormatException { image = null; }
           }
+          if (avatar.startsWith('https://')) image = NetworkImage(avatar);
           return ListenableBuilder(listenable: BenefitsService.instance, builder: (context, _) => Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(shape: BoxShape.circle,
             border: BenefitsService.instance.isPremium ? Border.all(color: const Color(0xFFD4AF37), width: 4) : null),
           child: CircleAvatar(
-          radius: 46,
-          backgroundColor: isDark ? const Color(0xFF382320) : const Color(0xFFFFE6DA),
+          radius: 38,
+          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
           backgroundImage: image,
           child: image != null ? null : Text(
             initial,
             style: TextStyle(
-              color: isDark ? const Color(0xFFFF7A66) : AppTheme.red,
+              color: Theme.of(context).colorScheme.onPrimaryContainer,
               fontSize: 34,
               fontWeight: FontWeight.w800,
             ),
@@ -582,6 +606,10 @@ class _ProfileOverviewState extends State<_ProfileOverview> {
               fontSize: 12,
             ),
           ),
+        if (widget.accountEditor != null) ...[
+          const SizedBox(height: 16),
+          widget.accountEditor!,
+        ],
         if (_future != null)
           FutureBuilder<StudentDashboard>(
             future: _future,
@@ -655,8 +683,10 @@ class _ProfileOverviewState extends State<_ProfileOverview> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Row(
                                   children: [
@@ -783,14 +813,14 @@ class _ProfileOverviewState extends State<_ProfileOverview> {
                               children: [
                                 Icon(Icons.analytics_outlined, color: Theme.of(context).colorScheme.primary, size: 20),
                                 const SizedBox(width: 8),
-                                Text(
+                                Flexible(child: Text(
                                   'Năng lực đồng bộ theo kỹ năng',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 15,
                                     color: Theme.of(context).colorScheme.onSurface,
                                   ),
-                                ),
+                                )),
                               ],
                             ),
                             const SizedBox(height: 12),
