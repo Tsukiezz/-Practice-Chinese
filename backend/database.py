@@ -90,6 +90,18 @@ def init_voucher_history(conn):
     conn.execute("CREATE INDEX IF NOT EXISTS idx_voucher_direct_uses_user ON voucher_direct_uses(user_id, used_at)")
 
 
+def init_ai_config_columns(conn):
+    """Upgrade existing cloud and local AI settings without replacing values."""
+    columns = {row['name'] for row in conn.execute('PRAGMA table_info(ai_config)')}
+    for name, definition in (
+        ('chat_prompt', 'TEXT'),
+        ('chat_decline_message', 'TEXT'),
+        ('chat_strict_mode', 'INTEGER NOT NULL DEFAULT 1'),
+    ):
+        if name not in columns:
+            conn.execute(f'ALTER TABLE ai_config ADD COLUMN {name} {definition}')
+
+
 def init_db():
     with database() as conn:
         conn.executescript("""

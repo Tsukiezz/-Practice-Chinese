@@ -70,7 +70,8 @@ async def lifespan(app):
             init_ai_exam_tables(conn)
             from ai_reading import init_reading_tables
             init_reading_tables(conn)
-            from database import init_auth_tables, init_listening_exams, init_comprehensive_exams, init_voucher_history
+            from database import init_auth_tables, init_listening_exams, init_comprehensive_exams, init_voucher_history, init_ai_config_columns
+            init_ai_config_columns(conn)
             init_auth_tables(conn)
             init_listening_exams(conn)
             init_comprehensive_exams(conn)

@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import sqlite3
 from pathlib import Path
 import tempfile
 import time
@@ -32,6 +33,19 @@ def response(value, reason='STOP'):
 
 
 class AIConfigSyncTest(unittest.TestCase):
+    def test_legacy_cloud_config_migration_preserves_values_and_is_repeatable(self):
+        with sqlite3.connect(':memory:') as conn:
+            conn.row_factory = sqlite3.Row
+            conn.execute('CREATE TABLE ai_config(id INTEGER PRIMARY KEY, temperature REAL, max_tokens INTEGER)')
+            conn.execute('INSERT INTO ai_config VALUES(1,0.7,8192)')
+            storage.init_ai_config_columns(conn)
+            storage.init_ai_config_columns(conn)
+            row = dict(conn.execute('SELECT * FROM ai_config').fetchone())
+            self.assertEqual((row['temperature'], row['max_tokens']), (0.7, 8192))
+            self.assertEqual(row['chat_strict_mode'], 1)
+            self.assertIn('chat_prompt', row)
+            self.assertIn('chat_decline_message', row)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.old_db = storage.DB_PATH
